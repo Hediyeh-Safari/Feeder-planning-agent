@@ -1,0 +1,13 @@
+# Made-up application, for demonstration. No real applicant or site.
+id: DEMO-001
+applicant: Example Solar Farm (made up)
+network: ieee123
+bus: "83"
+phases: ABC
+technology: solar
+kw: 2500
+units: 2
+power_factor: 1.0
+exports: true
+received: 2027-01-11
+documents: {application_form: true, single_line_diagram: true, engineer_stamp: true, protection_philosophy: true, payment: true, transformer_data: true, generator_data: true}

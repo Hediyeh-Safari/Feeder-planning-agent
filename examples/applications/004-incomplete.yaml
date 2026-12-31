@@ -1,0 +1,13 @@
+# Made-up application, for demonstration. No real applicant or site.
+id: DEMO-004
+applicant: Example Warehouse Solar (made up)
+network: ieee123
+bus: "66"
+phases: ABC
+technology: solar
+kw: 400
+units: 1
+power_factor: 1.0
+exports: true
+received: 2027-01-11
+documents: {application_form: true, single_line_diagram: true, engineer_stamp: false, protection_philosophy: false, payment: true, transformer_data: true, generator_data: true}

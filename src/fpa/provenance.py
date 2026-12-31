@@ -52,6 +52,19 @@ STEPS = {
         (O, "PV tilt, direction, DC/AC ratio and losses", "Typical values in config/criteria.yaml"),
         (O, "PV amounts from 0 to 4 MW", "Chosen to show where reverse flow starts and grows"),
     ],
+    "cia": [
+        NETWORK,
+        (P, "Size classes, time limits, application contents", "OEB DER Connection Procedures, version 3, May 1, 2026, s. 5.1, 5.5, 5.6, 6.1, Appendices B and E"),
+        (P, "Voltage, unbalance, voltage step, power factor, ratings, monitoring", "Hydro One DER Technical Interconnection Requirements, DP-12-001 R0, March 2026, s. 2.1.4, 2.1.19 and 2.2.2"),
+        (P, "When transfer trip is needed", "Hydro One presentation to the OEB DER Connections working group, August 22, 2022. Older than the other sources, so confirm it"),
+        (C, "Every voltage, loading and power flow", "OpenDSS at light load and peak load, with and without the site, by fpa cia"),
+        (C, "Fault current and protection", "The step 2 model, run for this site"),
+        (C, "Largest size that passes", "Search to the nearest 10 kW, all checks solved again each time"),
+        (O, "The four applications", "Made up for this demonstration"),
+        (O, "Light load of 32% of peak for solar, 22% for batteries", "Measured in step 4 on real Ontario load, then used for these feeders"),
+        (O, "4% limit when the whole site trips", "Stricter than the Hydro One rule, which covers the largest unit connecting"),
+        (O, "12.5 kA equipment rating, 10% cut in fault current", "Project assumptions from step 2"),
+    ],
 }
 
 

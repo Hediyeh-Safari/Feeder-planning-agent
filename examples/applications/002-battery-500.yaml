@@ -1,0 +1,13 @@
+# Made-up application, for demonstration. No real applicant or site.
+id: DEMO-002
+applicant: Example Battery Site (made up)
+network: ieee13
+bus: "675"
+phases: ABC
+technology: storage
+kw: 500
+units: 2
+power_factor: 1.0
+exports: true
+received: 2027-01-11
+documents: {application_form: true, single_line_diagram: true, engineer_stamp: true, protection_philosophy: true, payment: true, transformer_data: true, generator_data: true}

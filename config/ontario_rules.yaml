@@ -1,0 +1,53 @@
+# Rules behind each check of a DER connection in Ontario. Paraphrased; read the source before relying on one.
+# All documents were opened on 2026-12-31. A utility changes these, so check for a newer version first.
+documents:
+  dercp:
+    short: "OEB connection procedures"
+    name: "OEB Distributed Energy Resources Connection Procedures, version 3"
+    date: "May 1, 2026"
+    url: "https://www.rds.oeb.ca/CMWebDrawer/Record/926217/File/document"
+  dsc:
+    short: "OEB Distribution System Code"
+    name: "OEB Distribution System Code"
+    date: "revised August 1, 2026"
+    url: "https://www.oeb.ca/sites/default/files/Distribution_System_Code.pdf"
+  tir:
+    short: "Hydro One DER requirements"
+    name: "Hydro One DER Technical Interconnection Requirements at Voltages 50 kV and Below, DP-12-001 R0"
+    date: "March 2026"
+    url: "https://www.hydroone.com/businessservices_/generators_/Documents/Distributed%20Generation%20Technical%20Interconnection%20Requirements.pdf"
+  tt:
+    short: "Hydro One transfer trip update"
+    name: "Hydro One, transfer trip update to the OEB DER Connections working group"
+    date: "August 22, 2022"
+    url: "https://www.oeb.ca/sites/default/files/DER-Connections-WG-Tranch4-Meeting1-20220822-2.4-HONI-TT-Update.pdf"
+  own:
+    short: "Our own assumption"
+    name: "This project's own assumption"
+    date: ""
+    url: ""
+rules:
+  category:       {doc: dercp, section: "5.1, Table 1", text: "Size class from nameplate rating and feeder voltage. The Distribution System Code, s. 1.2, uses the same limits"}
+  review_days:    {doc: dercp, section: "5.5", limit: 14, text: "First completeness review within 14 days, a revised application within 7"}
+  resubmit_days:  {doc: dercp, section: "5.5", limit: 14, text: "The applicant has 14 days to fix an incomplete application"}
+  study_days:     {doc: dercp, section: "5.6", text: "60 days from a complete application for small and mid-sized, 90 for large or when a small one needs system reinforcement, and 15 more when a host distributor or transmitter must also study it"}
+  simplified:     {doc: dercp, section: "Appendix E", text: "Suggested simplified assessment: single-phase over 12 to 30 kW, three-phase over 12 to 50 kW below 15 kV or 100 kW at 15 kV and above. Recommended within 30 days. Each distributor sets its own limits"}
+  agreement:      {doc: dercp, section: "6.1", text: "Connection cost agreement within 6 months for small and mid-sized projects"}
+  drawing:        {doc: dercp, section: "Appendix B", text: "Single line diagram stamped by a professional engineer in Ontario, with the connection point, transformer, generator and protection data"}
+  package:        {doc: dercp, section: "5.5", text: "Application form, single line diagram, protection philosophy and study payment"}
+  voltage:        {doc: tir, section: "2.2.2.1 ii", text: "Voltage at the connection point within 0.94 to 1.06 pu"}
+  voltage_drop:   {doc: tir, section: "2.2.2.1 ii", text: "Voltage at the connection point not lower than before the connection"}
+  unbalance:      {doc: tir, section: "2.2.2.2 vi", limit: 2.0, text: "A single-phase DER alone must not cause more than 2% voltage unbalance"}
+  largest_unit:   {doc: tir, section: "2.2.2.3 ii", limit: 4.0, text: "Voltage change at the connection point of 4% at most when the largest unit connects"}
+  whole_trip:     {doc: own, section: "", limit: 4.0, text: "The same 4% when the whole facility trips and the regulators have not moved yet"}
+  charging:       {doc: own, section: "", text: "A battery that charges at peak must not cause a low voltage or a new overload"}
+  power_factor:   {doc: tir, section: "2.2.2.6 ii", limit: 0.90, text: "Able to run at a constant power factor from 0.90 leading to 0.90 lagging"}
+  thermal:        {doc: tir, section: "2.1.4 v", limit: 100, text: "Ratings of the utility's equipment must not be exceeded"}
+  short_circuit:  {doc: tir, section: "2.1.4 iv, v", text: "Short-circuit ratings and limits of the equipment must not be exceeded. The 12.5 kA rating used here is an assumption"}
+  reverse_flow:   {doc: tir, section: "2.1.4 vi", text: "With reverse flow, voltage regulators and meters must be suitable for flow in both directions"}
+  transfer_trip:  {doc: tt, section: "slide 2", text: "Transfer trip needed from 1 MW. Below 250 kW not needed. Between them it may be needed if generation is above 50% of minimum load"}
+  monitoring:     {doc: tir, section: "2.1.19", limit: 250, text: "Power quality monitoring for exporting facilities over 250 kW"}
+  protection:     {doc: own, section: "", text: "The step 2 relays and reclosers still see every bolted fault and do not trip on current fed back by the DER"}
+minimum_load:     # share of peak, measured in step 4 on real Ontario load
+  solar: 0.32     # lowest load while PV runs above half output
+  any_time: 0.22  # lowest load at any hour, for storage and rotating machines

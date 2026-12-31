@@ -58,11 +58,28 @@ def main(argv: list[str] | None = None) -> int:
         return forecast_study()[0]
 
     sub.add_parser("forecast", help="day-ahead load and solar forecast, and a year on both feeders (downloads public data)").set_defaults(fn=forecast)
+    def cia(a):
+        from .cia_report import draft
+        from .studies.cia import assess, load_application
+        out = assess(load_application(a.application))
+        if a.draft:
+            print(draft(out))
+            raise SystemExit(0)
+        return out
+
+    s = sub.add_parser("cia", help="draft a connection impact assessment for one application (Ontario)")
+    s.add_argument("application", help="YAML file, see examples/applications")
+    s.add_argument("--draft", action="store_true", help="print the draft document instead of JSON")
+    s.set_defaults(fn=cia)
     r = sub.add_parser("report", help="run a study end to end and write its report and page")
-    r.add_argument("--study", default="planning", choices=["planning", "protection", "switching", "forecast"])
+    r.add_argument("--study", default="planning", choices=["planning", "protection", "switching", "forecast", "cia"])
     r.set_defaults(fn=None)
     a = p.parse_args(argv)
     if a.cmd == "report":
+        if a.study == "cia":
+            from .cia_report import cia_report
+            print(cia_report())
+            return 0
         if a.study == "forecast":
             from .forecast_report import forecast_report
             print(forecast_report())
@@ -80,7 +97,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     try:
         out = a.fn(a)
-    except (ValueError, StudyError) as e:
+    except (ValueError, KeyError, OSError, StudyError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     print(json.dumps(out, indent=2))

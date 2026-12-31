@@ -2,7 +2,7 @@
 
 Distribution planning studies packaged as skills an AI agent can run. The language model only chooses which study to run and explains the result. **Every electrical number comes from an OpenDSS solution.**
 
-**[Open the interactive report](https://hediyeh-safari.github.io/Feeder-planning-agent/)**: both feeders, every bus. [Step 1](https://hediyeh-safari.github.io/Feeder-planning-agent/) covers voltage, line loading and DER limits. [Step 2](https://hediyeh-safari.github.io/Feeder-planning-agent/protection.html) covers fault currents and protection. [Step 3](https://hediyeh-safari.github.io/Feeder-planning-agent/switching.html) plays the switching after a fault. [Step 4](https://hediyeh-safari.github.io/Feeder-planning-agent/forecast.html) forecasts real Ontario load and adds solar for a full year. Each report has a table that says which numbers are published, which are calculated here, and which are our own choice.
+**[Open the interactive report](https://hediyeh-safari.github.io/Feeder-planning-agent/)**: both feeders, every bus. [Step 1](https://hediyeh-safari.github.io/Feeder-planning-agent/) covers voltage, line loading and DER limits. [Step 2](https://hediyeh-safari.github.io/Feeder-planning-agent/protection.html) covers fault currents and protection. [Step 3](https://hediyeh-safari.github.io/Feeder-planning-agent/switching.html) plays the switching after a fault. [Step 4](https://hediyeh-safari.github.io/Feeder-planning-agent/forecast.html) forecasts real Ontario load and adds solar for a full year. [Step 5](https://hediyeh-safari.github.io/Feeder-planning-agent/cia.html) checks sample connection requests against Ontario rules. Each report has a table that says which numbers are published, which are calculated here, and which are our own choice.
 
 ![IEEE 123-bus feeder: DER limit at each bus](reports/map_ieee123.png)
 
@@ -19,7 +19,7 @@ Each blue dot is one connection point. Darker means a larger DER fits there befo
 | Short circuit and protection | What trips for a fault at any bus, and does a new DER upset it? | done |
 | Contingency and switching | If a section fails, who gets power back, and by which switches? | done |
 | Load and solar forecast | What will tomorrow's load be, and how often is a limit reached in a year? | done |
-| Ontario DER connection assessment | | planned |
+| Ontario DER connection assessment | Can this solar or battery site connect, and which rule says so? | done |
 | Event reconstruction | | planned |
 
 ## Run it
@@ -39,6 +39,8 @@ fpa report --study protection   # writes reports/protection.md and docs/protecti
 fpa report --study switching    # writes reports/switching.md and docs/switching.html
 pip install -e ".[forecast]"
 fpa report --study forecast     # downloads public load and weather data, writes reports/forecast.md and docs/forecast.html
+fpa cia examples/applications/001-solar-2500.yaml --draft
+fpa report --study cia          # writes reports/cia.md, one draft per application, and docs/cia.html
 ```
 
 Each command prints JSON. The files in `skills/` tell an agent when to run each study, what to report, and when to stop. Claude Code finds them through `.claude/skills`.
@@ -93,6 +95,21 @@ The load is real: hourly data from one postal area next to Toronto Pearson airpo
 ![Average May day with 0 to 4 MW of solar](reports/duck_curve.png)
 
 Full results: [forecast report](reports/forecast.md).
+
+## What the fifth study shows
+
+A solar or battery site in Ontario needs a connection impact assessment. The tool sorts the application, runs each check in OpenDSS and drafts the assessment. Every check names its rule: the OEB connection procedures (version 3, May 2026) or the Hydro One requirements (March 2026). The four applications are made up.
+
+| Request | Result |
+|---|---|
+| 2,500 kW solar at bus 83, 123-bus | Not acceptable as asked: voltage reaches 1.065 pu, above 1.06. It passes at 1,760 kW, or at full size if it absorbs reactive power at 0.95 power factor |
+| 500 kW battery at bus 675, 13-bus | Can connect with conditions. One is not to charge at peak, which would load cable 692-675 to 107% |
+| 25 kW solar at bus 85, 123-bus | Can connect. It fits the suggested 30-day simplified assessment |
+| 400 kW solar at bus 66, 123-bus | Goes back to the applicant: no engineer's stamp and no protection philosophy |
+
+![How much of each limit the 2,500 kW request uses](reports/cia_limits.png)
+
+The tool never approves a site. Each draft ends with a list for the engineer. Full results: [assessment report](reports/cia.md), [sample draft](reports/cia/DEMO-001.md). Rules: [`config/ontario_rules.yaml`](config/ontario_rules.yaml).
 
 ## On a real utility feeder, I would change
 
