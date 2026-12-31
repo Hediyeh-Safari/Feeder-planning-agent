@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feeder Planning Agent: short circuit and protection</title>
+<meta name="description" content="Fault currents, protection coordination and DER effects on the IEEE 13-bus and 123-bus feeders, solved in OpenDSS.">
+<style>/*STYLE*/
+.seg{flex-wrap:wrap}.lim i{background:var(--limit)!important}
+.map .key svg{display:inline-block;width:14px;height:14px}
+#tcc svg{display:block;width:100%;height:auto}
+.fix .t::after{left:25%}.fix .t.first::before{left:25%;content:"2 s target"}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pair b{display:block;font-size:26px;line-height:1.2}
+@media(max-width:820px){.pair{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>When something goes wrong, what trips?</h1>
+<p>Short circuit and protection on two public IEEE test feeders. Every fault current was solved in OpenDSS. The IEEE feeders come without protection, so the devices here are a design example.</p>
+<p><a href="index.html">Step 1: load flow and DER capacity</a> &nbsp; <a href="https://github.com/Hediyeh-Safari/Feeder-planning-agent">Code and tests on GitHub</a></p>
+<div class="tiles" id="tiles"></div>
+</div></header>
+<main>
+<section>
+<h2>Fault at any bus</h2>
+<p class="mut">Hover over a bus or a device, or tab to it, for its numbers.</p>
+<div class="bar"><div class="seg" id="net" role="group" aria-label="Feeder"></div><div class="seg" id="lay" role="group" aria-label="Show"></div></div>
+<div class="card map"><div id="svg"></div><div class="key" id="key"></div><div id="tip" role="status"></div></div>
+<p class="mut" id="note" style="margin-top:12px"></p>
+<details><summary>Show the numbers as a table</summary><div class="scroll" id="tab"></div></details>
+</section>
+<section>
+<h2>Who trips first?</h2>
+<p>For a fault at bus 114, the lateral fuse should act first, so that only that lateral loses power. The recloser waits, and the feeder relay waits longest.</p>
+<div class="card"><h3>Operating time against current, 123-bus feeder</h3><div id="tcc"></div><div class="key" id="tkey"></div></div>
+<p id="cross" style="margin-top:14px"></p>
+<p>As a second check, five faults were replayed in OpenDSS's own time simulation, with its own relay and fuse models.</p>
+<div class="scroll card"><table id="rep"></table></div>
+</section>
+<section>
+<h2>What passes, and what does not</h2>
+<div class="scroll card"><table id="chk"></table></div>
+<p style="margin-top:14px">The last row is a real limit of overcurrent protection. A 20 ohm ground fault draws only about 120 A, less than normal load on the main line, so the feeder relay cannot tell it from load.</p>
+</section>
+<section>
+<h2>What fixes the slow faults?</h2>
+<p>The feeder relay must carry 631 A of load, so it reacts slowly to weak faults far away. Reclosers closer to those faults can be set lower.</p>
+<div class="card"><h3>Slowest bolted fault, 123-bus feeder</h3><div class="fix" id="fix"></div></div>
+</section>
+<section>
+<h2>Does the DER from step 1 still fit?</h2>
+<p>Each three-phase bus gets the largest DER that passed step 1. Then every fault is solved again with that DER connected.</p>
+<div class="pair" id="der"></div>
+<p style="margin-top:14px">A DER can do harm in two ways. It feeds part of the fault, so the relay upstream sees less current. It also feeds faults behind a recloser, which can trip the recloser by mistake. A directional setting would address the second.</p>
+</section>
+<section>
+<h2>What to keep in mind</h2>
+<div class="two">
+<div class="card"><h3>Assumptions</h3><ul id="ass"></ul></div>
+<div class="card"><h3>On a real utility feeder, I would change</h3><ul>
+<li>Use the utility's own device list and settings.</li>
+<li>Use manufacturer fuse and recloser curves.</li>
+<li>Get the source impedance from the station, for both strong and weak conditions.</li>
+<li>Add cold-load pickup and transformer inrush.</li>
+<li>Ask the inverter maker for tested fault current.</li></ul></div>
+</div>
+</section>
+</main>
+<footer>IEEE PES test feeders, not utility data. For screening only; results need review by a qualified protection engineer.</footer>
+<script>
+const D=/*DATA*/null;
+const $=s=>document.querySelector(s),el=(t,a={},x)=>{const e=document.createElement(t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e},
+S=(t,a={})=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e},f=n=>Math.round(n).toLocaleString('en-US');
+const R=['var(--r0)','var(--r1)','var(--r2)','var(--r3)','var(--r4)'],bin=(v,e)=>e.filter(x=>v>=x).length,sec=t=>t.toFixed(2)+' s';
+const der=k=>({name:'DER, '+k,two:['Step 1 size still fits','Protection sets a lower limit'],color:b=>b[k]?(b[k].ok?'var(--bar)':'var(--limit)'):null,
+tip:b=>b[k]?[[(b[k].limit/1000).toFixed(2)+' MW',''],['Bus '+b.id,k],['Step 1 limit:',(b[k].kw/1000).toFixed(2)+' MW'],b[k].why&&['Because it',b[k].why]]:[['Not studied',''],['Bus '+b.id,'']]});
+const L={cur:{name:'Fault current',labels:['under 2 kA','2 to 3 kA','3 to 4 kA','4 to 6 kA','over 6 kA'],color:b=>b.max_a?R[bin(b.max_a,[2000,3000,4000,6000])]:null,
+tip:b=>b.max_a?[[f(b.max_a)+' A','highest bolted fault'],['Bus '+b.id,'phase '+b.phases],['Lowest bolted:',f(b.min_bolted_a)+' A'],['Through 20 ohm:',f(b.resistive_a)+' A']]:[['Not studied',''],['Bus '+b.id,'']]},
+time:{name:'Clearing time',labels:['under 0.3 s','0.3 to 0.6 s','0.6 to 1 s','1 to 2 s','over 2 s'],red:1,color:b=>b.slowest_s!=null?(b.slowest_s>2?'var(--bad)':R[bin(b.slowest_s,[.3,.6,1])]):null,
+tip:b=>b.slowest_s!=null?[[sec(b.slowest_s),'slowest bolted fault'],['Bus '+b.id,b.slowest_fault.replace('_',' ')],['Trips:',dev(b.primary)],b.backup&&['Backup:',dev(b.backup)+(b.margin_s==null?'':', at least '+sec(b.margin_s)+' later')]]:[['Not studied',''],['Bus '+b.id,'']]},
+res:{name:'20 ohm fault',two:['Detected','Not detected'],color:b=>b.resistive_a?(b.sees_resistive?'var(--bar)':'var(--limit)'):null,
+tip:b=>b.resistive_a?[[f(b.resistive_a)+' A',''],['Bus '+b.id,b.sees_resistive?'detected':'not detected'],['Device:',dev(b.primary)]]:[['Not studied',''],['Bus '+b.id,'']]},
+inv:der('inverter'),syn:der('synchronous')};
+let net='ieee123',lay='cur';
+const dev=n=>{const d=D.maps[net].devices.find(x=>x.line===n);return d?`${d.kind==='relay'?'feeder relay':d.kind} ${d.from}-${d.to}`:n};
+function seg(id,opts,get,set){const h=$(id);h.replaceChildren(...opts.map(([k,t])=>{const b=el('button',{type:'button','aria-pressed':k===get()},t);b.onclick=()=>{set(k);draw();[...h.children].forEach((c,i)=>c.setAttribute('aria-pressed',opts[i][0]===k))};return b}))}
+seg('#net',[['ieee123','123-bus'],['ieee13','13-bus']],()=>net,k=>net=k);
+seg('#lay',Object.entries(L).map(([k,v])=>[k,v.name]),()=>lay,k=>lay=k);
+function tip(e,rows){const t=$('#tip');t.replaceChildren();rows.filter(Boolean).forEach(([v,l],i)=>{const d=el('div');d.append(i===0?el('strong',{},v):el('b',{},v),l?document.createTextNode((i===0?'':' ')+l):'');t.append(d)});
+t.style.display='block';const c=$('.map').getBoundingClientRect(),r=e.target.getBoundingClientRect();let x=r.left+r.width/2-c.left+14,y=r.top+r.height/2-c.top+14;
+if(x+240>c.width)x=Math.max(6,x-260);if(y+t.offsetHeight>c.height)y=Math.max(6,y-t.offsetHeight-28);t.style.left=x+'px';t.style.top=y+'px'}
+const hide=()=>$('#tip').style.display='none';
+function hook(n,rows){n.setAttribute('tabindex','0');n.setAttribute('role','img');n.setAttribute('aria-label',rows.filter(Boolean).map(r=>r.join(' ')).join(', '));for(const v of['pointerenter','focus'])n.addEventListener(v,e=>tip(e,rows));for(const v of['pointerleave','blur'])n.addEventListener(v,hide)}
+const mark=(k,x,y,s)=>k==='relay'?S('path',{d:`M${x} ${y-s}L${x+s} ${y}L${x} ${y+s}L${x-s} ${y}Z`,fill:'var(--bad)'}):k==='recloser'?S('path',{d:`M${x} ${y-s}L${x+s} ${y+s*.8}L${x-s} ${y+s*.8}Z`,fill:'var(--limit)'}):S('rect',{x:x-s*.45,y:y-s*.45,width:s*.9,height:s*.9,fill:'var(--ink)'});
+function draw(){hide();const m=D.maps[net],B=Object.fromEntries(m.buses.map(b=>[b.id,b])),xs=m.buses.map(b=>b.x),ys=m.buses.map(b=>b.y);
+const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),big=net==='ieee123',W=1000,k=big?920/(x1-x0):Math.min(520/(x1-x0),440/(y1-y0)),pad=big?40:60,off=big?40:(W-(x1-x0)*k)/2,H=(y1-y0)*k+2*pad,
+X=b=>off+(b.x-x0)*k,Y=b=>pad+(y1-b.y)*k,svg=S('svg',{viewBox:`0 0 ${W} ${H}`,role:'group','aria-label':m.title+' map'}),c=L[lay],rad=big?7:13;
+for(const e of m.lines){const a=B[e.a],b=B[e.b];svg.append(S('line',{x1:X(a),y1:Y(a),x2:X(b),y2:Y(b),stroke:'var(--wire)','stroke-width':(e.n===3?4:2)*(big?1:1.5),'stroke-linecap':'round',...(e.open?{'stroke-dasharray':'5 6'}:{})}))}
+const names=new Set(['149','13','18','54','67','83','66','300','450','250','114','85','95']);
+for(const b of m.buses){const src=b.id===m.source,cx=X(b),cy=Y(b);
+if(src)svg.append(S('rect',{x:cx-rad,y:cy-rad,width:2*rad,height:2*rad,rx:2,fill:'var(--ink)'}));
+else{svg.append(S('circle',{cx,cy,r:rad,fill:c.color(b)||'var(--wire)',stroke:'var(--card)','stroke-width':2}));const h=S('circle',{cx,cy,r:big?11:20,fill:'transparent'});hook(h,c.tip(b));svg.append(h)}
+if(!big||names.has(b.id)||src){const t=S('text',{x:cx,y:cy-rad-5,'text-anchor':'middle','font-size':big?14:15,fill:'var(--ink)',stroke:'var(--card)','stroke-width':4,'paint-order':'stroke','pointer-events':'none'});t.textContent=b.id;svg.append(t)}}
+for(const d of m.devices){const a=B[d.from],b=B[d.to],q=d.kind==='relay'&&!big?.36:.5,x=X(a)+q*(X(b)-X(a)),y=Y(a)+q*(Y(b)-Y(a)),s=(d.kind==='fuse'?8:9)*(big?1:1.5),g=mark(d.kind,x,y,s);g.setAttribute('stroke','var(--card)');g.setAttribute('stroke-width',1.5);svg.append(g);
+const h=S('circle',{cx:x,cy:y,r:big?8:14,fill:'transparent'});hook(h,d.kind==='fuse'?[[d.rating_a+'T fuse',''],['Line',d.from+'-'+d.to],['Peak load:',f(d.peak_a)+' A']]:[[d.kind==='relay'?'Feeder relay':'Recloser',''],['Line',d.from+'-'+d.to],['Peak load:',f(d.peak_a)+' A'],['Phase:',`${d.phase_pickup_a} A, dial ${d.phase_dial}`],['Ground:',`${d.ground_pickup_a} A, dial ${d.ground_dial}`]]);svg.append(h)}
+$('#svg').replaceChildren(svg);
+const K=$('#key'),dot=(st,t,cl='')=>{const s=el('span');s.append(el('i',{style:st,class:cl}),t);return s};
+K.replaceChildren(...(c.two?[dot('background:var(--bar)',c.two[0]),dot('background:var(--limit)',c.two[1])]:c.labels.map((t,i)=>dot('background:'+(c.red&&i===4?'var(--bad)':R[i]),t))));
+for(const[k2,t]of[['relay','Relay'],['recloser','Recloser'],['fuse','Fuse']]){if(!m.devices.some(d=>d.kind===k2))continue;const s=el('span'),v=S('svg',{width:14,height:14,viewBox:'0 0 14 14',style:'vertical-align:-2px;margin-right:5px'});v.append(mark(k2,7,7,6));s.append(v,t);K.append(s)}
+K.append(dot('background:var(--wire)','Not studied'));
+const q=D.checks[net],n=m.buses.filter(b=>b.max_a).map(b=>b.max_a),z=k=>{const a=m.buses.filter(b=>b[k]);return`${a.filter(b=>b[k].ok).length} of ${a.length} three-phase buses keep their step 1 size. At the others, a smaller DER is the most that leaves this protection scheme working.`};
+$('#note').textContent={cur:`The highest bolted fault at each bus runs from ${f(Math.min(...n))} to ${f(Math.max(...n))} A. Current falls with distance, because each section of line adds impedance.`,
+time:`${q.clear_in_time} of ${q.buses} buses clear every bolted fault within 2 seconds. The red buses rely on the feeder relay, which must be set above the load of the whole feeder.`,
+res:`${q.resistive_seen} of ${q.buses} buses have a device sensitive enough to detect a 20 ohm ground fault on every phase.`,inv:z('inverter'),syn:z('synchronous')}[lay];
+const T=el('table'),h=el('tr');['Bus','Phases','Highest fault, A','Lowest bolted, A','Trips first','Slowest, s','DER limit, inverter, kW','DER limit, synchronous, kW'].forEach((t,i)=>h.append(el('th',{class:i>1&&i!==4?'n':''},t)));T.append(h);
+m.buses.filter(b=>b.max_a).sort((a,b)=>b.max_a-a.max_a).forEach(b=>{const r=el('tr');[b.id,b.phases,f(b.max_a),f(b.min_bolted_a),dev(b.primary),b.slowest_s.toFixed(2),b.inverter?f(b.inverter.limit):'–',b.synchronous?f(b.synchronous.limit):'–'].forEach((t,i)=>r.append(el('td',{class:i>1&&i!==4?'n':''},t)));T.append(r)});$('#tab').replaceChildren(T)}
+draw();
+const V=D.validation,C=D.checks,sum=(o,k)=>o.ieee13[k]+o.ieee123[k];
+[[f(sum(V,'points')),'fault currents checked against IEEE'],[Math.max(V.ieee13.max_abs_error_pct,V.ieee123.max_abs_error_pct).toFixed(1)+'%','largest difference found'],[f(sum(C,'buses')),'buses faulted, on both feeders'],[f(D.maps.ieee13.devices.length+D.maps.ieee123.devices.length),'relays, reclosers and fuses set']].forEach(([b,t])=>{const c=el('div',{class:'card'});c.append(el('b',{},b),el('span',{},t));$('#tiles').append(c)});
+function table(id,head,rows,num){const T=$(id),h=el('tr');head.forEach((t,i)=>h.append(el('th',{class:num(i)?'n':''},t)));T.append(h);for(const r of rows){const x=el('tr');r.forEach((t,i)=>x.append(el('td',{class:num(i)?'n':''},t)));T.append(x)}}
+table('#rep',['Feeder','Fault','Device','This repo','OpenDSS'],D.replay.map(r=>[r.network==='ieee13'?'13-bus':'123-bus',(r.fault==='LG'?'Line to ground':'Line to line')+' at '+r.bus,r.device_kind,r.calculated_s.toFixed(3)+' s',r.opendss_s.toFixed(3)+' s']),i=>i>2);
+$('#cross').textContent=`There is a limit. Below about ${f(D.cross)} A, the ground setting of the recloser is faster than this fuse, so a ground fault with some resistance can trip the recloser first. The design checks bolted faults only.`;
+const of=(k)=>['ieee13','ieee123'].map(n=>`${C[n][k]} of ${C[n].buses}`);
+table('#chk',['Buses that pass','13-bus','123-bus'],[['Fault current within 12.5 kA, the assumed equipment rating',...of('within_interrupting_rating')],['Device sees every bolted fault with margin',...of('reach_ok')],['Backup waits at least 0.3 s on bolted faults',...of('coordinated')],['Every bolted fault clears within 2 s',...of('clear_in_time')],['20 ohm ground fault is detected',...of('resistive_seen')]],i=>i>0);
+(()=>{const W=900,H=460,l=54,b=40,r=16,t=26,X=i=>l+(W-l-r)*(Math.log10(i)-Math.log10(50))/(4-Math.log10(50)),Y=s=>t+(H-t-b)*(2-Math.log10(s))/4,g=S('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Time-current curves of the fuse, the recloser and the feeder relay'}),tx=(x,y,s,a='middle')=>{const e=S('text',{x,y,'text-anchor':a,'font-size':14,fill:'var(--mut)'});e.textContent=s;g.append(e)};
+for(const i of[100,1000,10000]){g.append(S('line',{x1:X(i),x2:X(i),y1:t,y2:H-b,stroke:'var(--line)'}));tx(Math.min(X(i),W-40),H-b+20,f(i)+' A')}
+for(const s of[.01,.1,1,10,100]){g.append(S('line',{x1:l,x2:W-r,y1:Y(s),y2:Y(s),stroke:'var(--line)'}));tx(l-8,Y(s)+5,s+' s','end')}
+g.append(S('line',{x1:X(D.mark),x2:X(D.mark),y1:t,y2:H-b,stroke:'var(--mut)','stroke-dasharray':'3 4'}));tx(X(D.mark),16,`Bus 114: ${f(D.mark)} A`);
+const col={fuse:'var(--ink)',recloser:'var(--limit)',relay:'var(--bar)'},nm={fuse:'Fuse 108-109',recloser:'Recloser 60-160',relay:'Feeder relay'};
+for(const c of D.curves){const p=c.points.filter(q=>q[1]<=100&&q[1]>=.01);g.append(S('path',{d:'M'+p.map(q=>X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join('L'),fill:'none',stroke:col[c.kind],'stroke-width':2.5,...(c.element==='ground'?{'stroke-dasharray':'8 5'}:{})}));
+const s=el('span');s.append(el('i',{class:'l',style:`background:${c.element==='ground'?`repeating-linear-gradient(90deg,${col[c.kind]} 0 6px,transparent 6px 10px)`:col[c.kind]}`}),nm[c.kind]+(c.element?', '+c.element:''));$('#tkey').append(s)}
+$('#tcc').append(g)})();
+D.options.ieee123.forEach((o,i)=>{const t=el('div',{class:'t'+(i?'':' first')}),w=o.slowest_s/8*100;t.append(el('div',{style:`width:${w}%`}),el('span',{style:`left:${w<26?26.5:w}%`},`${o.slowest_s.toFixed(1)} s, ${o.slow_buses.length?o.slow_buses.length+' buses too slow':'all clear'}`));$('#fix').append(el('div',{},o.option),t)});
+for(const[k,t]of[['inverter','Inverter, such as solar or battery'],['synchronous','Synchronous generator']]){const c=el('div',{class:'card'});c.append(el('h3',{},t));for(const n of['ieee13','ieee123']){const a=D.maps[n].buses.filter(b=>b[k]),p=el('p',{style:'margin:8px 0 0'});p.append(el('b',{},`${a.filter(b=>b[k].ok).length} of ${a.length}`),`buses keep their step 1 size, ${n==='ieee13'?'13':'123'}-bus feeder`);c.append(p)}$('#der').append(c)}
+D.assumptions.forEach(a=>$('#ass').append(el('li',{},a)));
+</script>
+</body>
+</html>

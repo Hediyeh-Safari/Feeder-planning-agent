@@ -2,7 +2,7 @@
 
 Distribution planning studies packaged as skills an AI agent can run. The language model only chooses which study to run and explains the result. **Every electrical number comes from an OpenDSS solution.**
 
-**[Open the interactive report](https://hediyeh-safari.github.io/Feeder-planning-agent/)**: both feeders, every bus, with voltage, line loading and DER limits.
+**[Open the interactive report](https://hediyeh-safari.github.io/Feeder-planning-agent/)**: both feeders, every bus. [Step 1](https://hediyeh-safari.github.io/Feeder-planning-agent/) covers voltage, line loading and DER limits. [Step 2](https://hediyeh-safari.github.io/Feeder-planning-agent/protection.html) covers fault currents and protection.
 
 ![IEEE 123-bus feeder: DER limit at each bus](reports/map_ieee123.png)
 
@@ -16,8 +16,8 @@ Each blue dot is one connection point. Darker means a larger DER fits there befo
 | Load flow and criteria | Where are voltage or ratings violated? | done |
 | Fix comparison | Which fix clears the violations at peak and at minimum load? | done |
 | Hosting capacity | How much DER fits at each bus, and what stops it? | done |
-| Short circuit and protection | | next |
-| Contingency and switching | | planned |
+| Short circuit and protection | What trips for a fault at any bus, and does a new DER upset it? | done |
+| Contingency and switching | | next |
 | Load and DER forecasting | | planned |
 | Ontario DER connection assessment | | planned |
 | Event reconstruction | | planned |
@@ -31,7 +31,10 @@ fpa qa --network ieee123
 fpa loadflow --network ieee123
 fpa fixes --network ieee123
 fpa hosting --network ieee123 --buses all
+fpa protection --network ieee123
+fpa der-protection --network ieee13 --buses 632 675
 fpa report          # writes reports/ and docs/index.html
+fpa report --study protection   # writes reports/protection.md and docs/protection.html
 ```
 
 Each command prints JSON. The files in `skills/` tell an agent when to run each study, what to report, and when to stop. Claude Code finds them through `.claude/skills`.
@@ -45,12 +48,28 @@ Each command prints JSON. The files in `skills/` tell an agent when to run each 
 
 Full results: [feeder planning report](reports/feeder_planning.md). Tables: [13-bus](reports/hosting_capacity_ieee13.csv), [123-bus](reports/hosting_capacity_ieee123.csv).
 
+## What the second study shows
+
+![IEEE 123-bus feeder: fault current and protection devices](reports/fault_map_ieee123.png)
+
+The IEEE feeders have no published protection, so the relay, reclosers and fuses are a design example. Their rules and sources are in [`config/criteria.yaml`](config/criteria.yaml).
+
+- **The fault currents match IEEE.** 1,717 published values were compared. The largest difference is 0.23% on the 13-bus feeder and 1.52% on the 123-bus feeder.
+- **Bolted faults are seen and coordinated at every bus, but some clear slowly.** On the 123-bus feeder, 14 of 127 buses take more than 2 seconds, up to 5.5 s. Reclosers at 13-152 and 18-21 bring all of them under 2 s.
+- **Most 20 ohm ground faults are missed.** They draw only about 120 A, which is less than load. Protection detects them at 37 of 127 buses, and at none of the 12 on the 13-bus feeder.
+- **Protection can set a lower DER limit than voltage or ratings.** On the 123-bus feeder, 27 of 67 three-phase buses keep their step 1 size with an inverter, and 5 of 67 with a synchronous generator.
+- **The operating times hold up.** Five faults replayed in OpenDSS's own time simulation agree within 2 milliseconds.
+
+![Fuse, recloser and relay curves](reports/coordination_ieee123.png)
+
+Full results: [protection report](reports/protection.md). Tables: faults on the [13-bus](reports/faults_ieee13.csv) and [123-bus](reports/faults_ieee123.csv) feeders, DER effect on the [13-bus](reports/der_protection_ieee13.csv) and [123-bus](reports/der_protection_ieee123.csv) feeders.
+
 ## On a real utility feeder, I would change
 
 - Replace the 35% minimum load with metered data, because it sets the reverse-flow limit.
 - Use the utility's own voltage, rating and contingency criteria.
 - Add existing and queued DER, which use up capacity.
-- Check protection before calling any DER size acceptable.
+- Use the utility's own devices, settings and manufacturer curves.
 
 ## Limits
 

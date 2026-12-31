@@ -20,3 +20,18 @@ der:
   voltage_change_pct: 4.0      # Hydro One TIR s. 2.2.2.3 ii: dip at PCC not more than 4% when the largest unit connects
   unbalance_pct: 2.0           # Hydro One TIR s. 2.2.2.2 vi: single-phase DER alone must not cause more than 2%
   allow_reverse_at_head: false # ASSUMPTION: conservative until the station confirms reverse-flow capability
+  inverter_fault_pu: 1.4       # OEB DERCP v3 App. A: inverter fault current limited to 120%-140% of FLA (upper end used)
+  synchronous_xd_pu: 0.20      # ASSUMPTION: typical subtransient reactance on machine base
+fault:
+  min_fault_ohm: 20            # IEEE short-circuit test case: resistance used for its published minimum faults
+  equipment_ka: 12.5           # ASSUMPTION: symmetrical interrupting rating of feeder devices; set per customer
+protection:
+  # The IEEE feeders come without protection data. Devices and settings are designed here from these rules.
+  phase_pickup_x_load: 2.0     # GE "Distribution System Feeder Overcurrent Protection": 200-400% of full load is reasonable
+  ground_pickup_x_load: 0.5    # same GE guide: most ground relays pick up at about 50% of load current
+  ground_x_standing: 1.5       # ASSUMPTION: and at least 1.5 x the residual current that load unbalance leaves at peak
+  min_operate_x_pickup: 1.5    # same GE guide: minimum fault should be at least 1.5 x pickup
+  coordination_s: 0.3          # USDA RUS Bulletin 1724E-102, s. 5c(12): add 0.3 s to the downstream clearing time
+  fuse_load_margin: 1.5        # ASSUMPTION: link rating >= 1.5 x peak lateral current
+  max_clear_s: 2.0             # ASSUMPTION: every bolted fault should clear within this time
+  der_reach_cut_pct: 10        # ASSUMPTION: flag if a DER cuts the current seen by an upstream device by more than this

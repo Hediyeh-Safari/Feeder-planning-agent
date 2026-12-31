@@ -6,10 +6,12 @@ import json
 import sys
 
 from .engine import NETWORKS, StudyError
+from .studies.faults import fault_table, validate_faults
 from .studies.fixes import compare_fixes
 from .studies.hosting import hosting_capacity
 from .studies.loadflow import run_loadflow, validate_loadflow
 from .studies.model_qa import check_model
+from .studies.protection import der_impact, protection, slow_clearing_options
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -34,10 +36,23 @@ def main(argv: list[str] | None = None) -> int:
     study("hosting", "DER hosting capacity by bus",
           lambda a: hosting_capacity(a.network, a.buses, a.min_load_mult, a.load_mult, a.pf, a.profile),
           buses=dict(nargs="*", default=None), min_load_mult=light, load_mult=load, pf=dict(type=float, default=1.0), profile=prof)
-    r = sub.add_parser("report", help="run step 1 end to end and write reports/feeder_planning.md")
+    some = dict(nargs="*", default=None)
+    study("faults", "fault current at every bus", lambda a: fault_table(a.network, a.buses), buses=some)
+    study("validate-faults", "compare with the published IEEE fault currents", lambda a: validate_faults(a.network))
+    study("protection", "place, set and check relays, reclosers and fuses", lambda a: protection(a.network))
+    study("protection-options", "compare extra reclosers for slow faults", lambda a: slow_clearing_options(a.network))
+    study("der-protection", "effect of a DER on fault currents and protection", lambda a: der_impact(a.network, a.buses, a.kw, a.kinds),
+          buses=some, kw=dict(type=int, default=None, help="DER size; default is the step 1 hosting limit"),
+          kinds=dict(nargs="*", default=["inverter", "synchronous"], choices=["inverter", "synchronous"]))
+    r = sub.add_parser("report", help="run a study end to end and write its report and page")
+    r.add_argument("--study", default="planning", choices=["planning", "protection"])
     r.set_defaults(fn=None)
     a = p.parse_args(argv)
     if a.cmd == "report":
+        if a.study == "protection":
+            from .protection_report import protection_report
+            print(protection_report())
+            return 0
         from .report import feeder_planning_report
         print(feeder_planning_report())
         return 0

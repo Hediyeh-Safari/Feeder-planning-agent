@@ -1,0 +1,15 @@
+bus,kind,kw,cut_pct,cut_at,min_multiple,max_fault_a,protection_kw,first
+632,inverter,6000,6.8,"650632, fault at bus 680",1.75,5935,6000,
+632,synchronous,6000,27.3,"650632, fault at bus 680",1.37,8914,1800,cut
+670,inverter,4827,3.4,"650632, fault at bus 680",1.82,5712,4827,
+670,synchronous,4827,21.1,"650632, fault at bus 680",1.48,7823,1980,backfeed
+671,inverter,2960,0.1,"650632, fault at bus 633",1.9,5357,2960,
+671,synchronous,2960,7.6,"650632, fault at bus 680",1.74,6525,2160,backfeed
+692,inverter,2960,0.1,"650632, fault at bus 633",1.9,5357,2960,
+692,synchronous,2960,7.6,"650632, fault at bus 680",1.74,6525,2160,backfeed
+633,inverter,2632,4.3,"650632, fault at bus 680",1.8,5295,2632,
+633,synchronous,2632,13.3,"650632, fault at bus 680",1.63,6514,1880,cut
+680,inverter,2500,0.2,"650632, fault at bus 633",1.94,5270,2500,
+680,synchronous,2500,3.8,"650632, fault at bus 633",1.9,6201,2310,backfeed
+675,inverter,1921,0.2,"650632, fault at bus 633",1.89,5160,1921,
+675,synchronous,1921,4.9,"650632, fault at bus 680",1.79,5957,1921,
