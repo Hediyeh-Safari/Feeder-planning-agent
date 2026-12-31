@@ -118,9 +118,21 @@ def test_cli_prints_json_and_rejects_bad_bus(capsys):
     from fpa.cli import main
     assert main(["loadflow", "--network", "ieee123"]) == 0
     assert json.loads(capsys.readouterr().out)["violation_count"] == 4
-    assert main(["hosting", "--buses", "611"]) == 2
+    assert main(["hosting", "--buses", "634"]) == 2  # low-voltage bus
 
 
 def test_hosting_on_123_bus_is_stronger_near_the_source():
     r = {x["bus"]: x["hosting_if_reverse_flow_allowed_kw"] for x in hosting_capacity("ieee123", ["149", "67", "66"])["rows"]}
     assert r["149"] > r["67"] > r["66"]
+
+
+def test_every_medium_voltage_bus_can_be_studied():
+    from fpa.studies.hosting import primary_buses
+    assert len(primary_buses(Feeder("ieee13"))) == 13
+    assert len(primary_buses(Feeder("ieee123"))) == 128
+
+
+def test_single_phase_limit_agrees_with_hand_calculation():
+    # Bus 2 is one 1/0 ACSR span (230 A) behind a stiff bus: about 230 A x 2.4 kV, plus its own 20 kW load at 35%
+    r = hosting_capacity("ieee123", ["2"])["rows"][0]
+    assert r["phases"] == "B" and r["limit_by_criterion_kw"]["thermal"] == pytest.approx(230 * 2.4, rel=0.06)

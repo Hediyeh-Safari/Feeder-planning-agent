@@ -11,9 +11,10 @@ from .studies.fixes import compare_fixes
 from .studies.hosting import hosting_capacity
 from .studies.loadflow import run_loadflow, validate_loadflow
 from .studies.model_qa import check_model
+from .visual import write_page
 
 INK, MUTED, GRID, BLUE, ORANGE = "#191919", "#666666", "#e4e4e4", "#257de0", "#f47230"
-NAMES = {"voltage": "voltage limit", "thermal": "line or transformer rating", "voltage_change": "voltage step on trip", "reverse_flow": "reverse flow"}
+NAMES = {"voltage": "voltage limit", "thermal": "line or transformer rating", "voltage_change": "voltage step on trip", "unbalance": "voltage unbalance", "reverse_flow": "reverse flow"}
 OUT = ROOT / "reports"
 # A spread of 123-bus locations: near the source, mid-feeder, ends of the long branches
 BUSES_123 = ["149", "13", "18", "54", "67", "76", "97", "83", "66", "300", "450"]
@@ -47,8 +48,8 @@ def _limit(ax, x, text):
 
 
 def _hosting_fig(h):
-    rows = h["rows"]
-    fig, ax = _axes(f"DER hosting capacity by bus, {TITLE[h['network']]}, reverse flow allowed", 1.4 + 0.35 * len(rows))
+    rows = [r for r in h["rows"] if h["network"] == "ieee13" or r["bus"] in BUSES_123]
+    fig, ax = _axes(f"DER hosting capacity at {"every" if h["network"] == "ieee13" else "selected"} bus{"" if h["network"] == "ieee13" else "es"}, {TITLE[h['network']]}, reverse flow allowed", 1.4 + 0.35 * len(rows))
     vals = [r["hosting_if_reverse_flow_allowed_kw"] for r in rows]
     why = []
     for r in rows:
@@ -81,9 +82,10 @@ def feeder_planning_report() -> str:
     nets = ("ieee13", "ieee123")
     val, qa = {n: validate_loadflow(n) for n in nets}, {n: check_model(n) for n in nets}
     lf, fx = {n: run_loadflow(n) for n in nets}, {n: compare_fixes(n) for n in nets}
-    growth, h = compare_fixes("ieee13", 1.15), {"ieee13": hosting_capacity("ieee13"), "ieee123": hosting_capacity("ieee123", BUSES_123)}
+    growth, h = compare_fixes("ieee13", 1.15), {"ieee13": hosting_capacity("ieee13", ["all"]), "ieee123": hosting_capacity("ieee123", ["all"])}
     for x in h.values():
         _hosting_fig(x)
+    write_page(h, fx, lf)
     _fix_fig(fx["ieee123"])
     t = TITLE
     L = ["# Feeder planning study: IEEE 13-bus and 123-bus", "",
@@ -109,12 +111,16 @@ def feeder_planning_report() -> str:
         L += ["", f"**Recommended:** {r['recommended'] or 'none of these clears every violation'}.", ""]
     L += ["## 4. How much DER fits?", ""]
     for n in nets:
-        which = "Every three-phase primary bus." if n == "ieee13" else f"A sample of {len(BUSES_123)} three-phase buses across the feeder, not all of them."
-        L += [f"### {t[n]}", "", which, "", f"![Hosting capacity, {t[n]}](hosting_capacity_{n}.png)", "",
-              "| Bus | Limit with no reverse flow | Limit if reverse flow is allowed | First limit reached |", "|---|---|---|---|"]
-        for r in h[n]["rows"]:
+        rows = h[n]["rows"]
+        kinds = [sum(len(r["phases"]) == k for r in rows) for k in (3, 2, 1)]
+        L += [f"### {t[n]}", "", f"All {len(rows)} medium-voltage connection points: {kinds[0]} three-phase, {kinds[1]} two-phase, {kinds[2]} single-phase. "
+              f"The full table is in [hosting_capacity_{n}.csv](hosting_capacity_{n}.csv).", "", f"![Map, {t[n]}](map_{n}.png)", "",
+              f"![Hosting capacity, {t[n]}](hosting_capacity_{n}.png)", "",
+              "| Bus | Phases | Limit with no reverse flow | Limit if reverse flow is allowed | First limit reached |", "|---|---|---|---|---|"]
+        rows = [r for r in rows if n == "ieee13" or r["bus"] in BUSES_123]
+        for r in rows:
             lim = {k: v for k, v in r["limit_by_criterion_kw"].items() if k != "reverse_flow"}
-            L.append(f"| {r['bus']} | {r['hosting_kw']:,} kW | {r['hosting_if_reverse_flow_allowed_kw']:,} kW | {NAMES[min(lim, key=lim.get)] if lim else 'none up to 6,000 kW'} |")
+            L.append(f"| {r['bus']} | {r['phases']} | {r['hosting_kw']:,} kW | {r['hosting_if_reverse_flow_allowed_kw']:,} kW | {NAMES[min(lim, key=lim.get)] if lim else 'none up to 6,000 kW'} |")
         L.append("")
     L += ["## 5. Assumptions", ""]
     L += [f"- {x}" for x in dict.fromkeys(lf["ieee123"]["assumptions"] + h["ieee13"]["assumptions"] + [fx["ieee13"]["ranking_rule"]])]

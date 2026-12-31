@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feeder Planning Agent: study results</title>
+<meta name="description" content="Load flow, fixes and DER hosting capacity on the IEEE 13-bus and 123-bus feeders, solved in OpenDSS.">
+<style>
+:root{color-scheme:light;--page:#f9f9f9;--card:#fff;--ink:#191919;--mut:#666;--line:#e7e7e7;--wire:#c2c2c2;--accent:#1b64be;--bar:#257de0;--limit:#f47230;--bad:#dc3c3d;
+--r0:#84b9f3;--r1:#519ced;--r2:#257de0;--r3:#1b64be;--r4:#0e3d7e}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--card:#191919;--ink:#efefef;--mut:#9c9c9c;--line:#303030;--wire:#474747;--accent:#84b9f3;--bar:#338ced;--limit:#e76624;--bad:#eb6263;
+--r0:#1757ac;--r1:#2370cd;--r2:#338ced;--r3:#84b9f3;--r4:#cce3fd}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main,header>div,footer{max-width:1120px;margin:0 auto;padding:0 20px}
+header{padding:52px 0 8px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:0 0 14px;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:26px;margin:0 0 6px;letter-spacing:-.01em}
+h3{font-size:16px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:70ch}.mut{color:var(--mut)}
+a{color:var(--accent)}
+section{margin:52px 0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:30px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.tiles b{display:block;font-size:30px;line-height:1.15;letter-spacing:-.02em}
+.tiles span{color:var(--mut);font-size:14px}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+.flow p{font-size:14px;margin:0;color:var(--mut)}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;margin:16px 0 12px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card)}
+.seg button{font:inherit;font-size:14px;border:0;background:none;color:var(--ink);padding:8px 14px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--card)}
+button:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--limit);outline-offset:2px}
+.map{position:relative;padding:8px}
+.map svg{display:block;width:100%;height:auto;max-height:680px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mut);padding:4px 10px 10px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.key i.l{width:20px;height:4px;border-radius:2px;vertical-align:3px}.key i.s{border-radius:2px;background:var(--ink)}
+#tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:9px;box-shadow:0 6px 24px rgba(0,0,0,.16);padding:10px 12px;font-size:13px;line-height:1.45;width:230px;display:none;z-index:3}
+#tip strong{display:block;font-size:18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+details{margin-top:12px}summary{cursor:pointer;color:var(--accent)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.fix{display:grid;grid-template-columns:minmax(150px,280px) 1fr;gap:12px 16px;align-items:center;margin-top:34px;font-size:14px;position:relative}
+.fix .t{height:24px;position:relative}.fix .t div{height:100%;background:var(--bar);border-radius:0 4px 4px 0}
+.fix .t span{position:absolute;top:1px;white-space:nowrap;padding-left:8px}
+.fix .t::after{content:"";position:absolute;left:66.667%;top:-6px;bottom:-6px;width:2px;background:var(--limit)}
+.fix .t.first::before{content:"Rating, 100%";position:absolute;left:66.667%;transform:translateX(-50%);top:-28px;font-size:13px;color:var(--mut)}
+ul{padding-left:20px;margin:8px 0}li{margin:4px 0}
+footer{padding-bottom:60px;color:var(--mut);font-size:14px}
+@media(max-width:820px){.tiles,.flow{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.fix{grid-template-columns:1fr;gap:4px}.fix .t{margin-bottom:12px}.fix .t.first{margin-top:26px}.fix .t span{font-size:12px}.scroll td,.scroll th{white-space:nowrap}}
+@media(max-width:560px){.fix .t{margin-right:56px}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>How much can this feeder take?</h1>
+<p>Planning studies on two public IEEE test feeders, packaged as skills an AI agent can run. The agent picks the study and explains the result. Every electrical number on this page was solved in OpenDSS.</p>
+<p><a href="https://github.com/Hediyeh-Safari/Feeder-planning-agent">Code and tests on GitHub</a></p>
+<div class="tiles" id="tiles"></div>
+</div></header>
+<main>
+<section>
+<h2>Two feeders, every medium-voltage bus</h2>
+<p class="mut">Hover over a bus or a line, or tab to it, for its numbers.</p>
+<div class="bar"><div class="seg" id="net" role="group" aria-label="Feeder"></div><div class="seg" id="lay" role="group" aria-label="Show"></div></div>
+<div class="card map"><div id="svg"></div><div class="key" id="key"></div><div id="tip" role="status"></div></div>
+<p class="mut" id="note" style="margin-top:12px"></p>
+<details><summary>Show the numbers as a table</summary><div class="scroll" id="tab"></div></details>
+</section>
+<section>
+<h2>What was done</h2>
+<div class="flow">
+<div class="card"><h3>1. Check the model</h3><p>Islands, swapped phases, wrong voltage ratings, impossible line lengths. Nine kinds of deliberately planted defect are all caught.</p></div>
+<div class="card"><h3>2. Solve and judge</h3><p>Load flow at peak, then every bus and line against written planning criteria.</p></div>
+<div class="card"><h3>3. Test the fixes</h3><p>Each option goes into the model and is solved again, at peak and at minimum load.</p></div>
+<div class="card"><h3>4. Find the DER limit</h3><p>A generator is grown at each bus until a voltage, rating, trip or unbalance limit is reached.</p></div>
+</div>
+</section>
+<section>
+<h2>Does it match IEEE?</h2>
+<p>Yes. Each bus voltage is compared with the solution IEEE published for the same feeder.</p>
+<div class="scroll card"><table id="val"></table></div>
+<p style="margin-top:14px">The comparison also exposed a data error. In the OpenDSS copy of the 123-bus feeder, the line from bus 80 to bus 81 is 175 ft long. The IEEE line data says 475 ft. With that and one smaller length corrected, the largest voltage difference drops from 0.0014 to 0.0005 pu.</p>
+</section>
+<section>
+<h2>Which fix works?</h2>
+<p>At its published load, the 123-bus feeder overloads its first four sections by up to 19%. Only rebuilding them clears every violation.</p>
+<div class="card"><h3>Highest line loading at peak, percent of rating</h3><div class="fix" id="fix"></div></div>
+</section>
+<section>
+<h2>What to keep in mind</h2>
+<div class="two">
+<div class="card"><h3>Assumptions</h3><ul id="ass"></ul></div>
+<div class="card"><h3>On a real utility feeder, I would change</h3><ul>
+<li>Replace the 35% minimum load with metered data. It sets the reverse-flow limit.</li>
+<li>Use the utility's own voltage, rating and contingency criteria.</li>
+<li>Add existing and queued DER, which use up capacity.</li>
+<li>Study the receiving feeder before recommending any load transfer.</li>
+<li>Check protection before calling any DER size acceptable.</li></ul></div>
+</div>
+</section>
+</main>
+<footer>IEEE PES test feeders, not utility data. For screening only; results need review by a qualified engineer.</footer>
+<script>
+const D=/*DATA*/null;
+const $=s=>document.querySelector(s),el=(t,a={},x)=>{const e=document.createElement(t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e},
+S=(t,a={})=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e},f=n=>n.toLocaleString('en-US');
+const R=['var(--r0)','var(--r1)','var(--r2)','var(--r3)','var(--r4)'],bin=(v,e)=>e.filter(x=>v>=x).length;
+const L={kw:{name:'DER capacity',edges:[500,1000,2000,4000],labels:['under 0.5 MW','0.5 to 1 MW','1 to 2 MW','2 to 4 MW','over 4 MW']},
+v:{name:'Voltage at peak',edges:[.97,.99,1.01,1.03],labels:['under 0.97 pu','0.97 to 0.99','0.99 to 1.01','1.01 to 1.03','over 1.03 pu']},
+load:{name:'Line loading at peak',edges:[25,50,75,100],labels:['under 25%','25 to 50%','50 to 75%','75 to 100%','over 100%']}};
+const NONE='None found in the search range';let net='ieee123',lay='kw';
+const worst=b=>b.v.length?b.v.reduce((a,c)=>Math.abs(c-1)>Math.abs(a-1)?c:a):null;
+function seg(id,opts,get,set){const h=$(id);h.replaceChildren(...opts.map(([k,t])=>{const b=el('button',{type:'button','aria-pressed':k===get()},t);b.onclick=()=>{set(k);draw();[...h.children].forEach((c,i)=>c.setAttribute('aria-pressed',opts[i][0]===k))};return b}))}
+seg('#net',[['ieee123','123-bus'],['ieee13','13-bus']],()=>net,k=>net=k);
+seg('#lay',Object.entries(L).map(([k,v])=>[k,v.name]),()=>lay,k=>lay=k);
+function tip(e,rows){const t=$('#tip');t.replaceChildren();rows.filter(Boolean).forEach(([v,l],i)=>{const d=el('div');d.append(i===0?el('strong',{},v):el('b',{},v),l?document.createTextNode((i===0?'':' ')+l):'');t.append(d)});
+t.style.display='block';const c=$('.map').getBoundingClientRect(),r=e.target.getBoundingClientRect();let x=r.left+r.width/2-c.left+14,y=r.top+r.height/2-c.top+14;
+if(x+240>c.width)x=Math.max(6,x-260);if(y+t.offsetHeight>c.height)y=Math.max(6,y-t.offsetHeight-28);t.style.left=x+'px';t.style.top=y+'px'}
+const hide=()=>$('#tip').style.display='none';
+function hook(n,rows,label){n.setAttribute('tabindex','0');n.setAttribute('role','img');n.setAttribute('aria-label',label);for(const v of['pointerenter','focus'])n.addEventListener(v,e=>tip(e,rows));for(const v of['pointerleave','blur'])n.addEventListener(v,hide)}
+function draw(){hide();const m=D.maps[net],B=Object.fromEntries(m.buses.map(b=>[b.id,b])),xs=m.buses.map(b=>b.x),ys=m.buses.map(b=>b.y);
+const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),big=net==='ieee123',W=1000,k=big?920/(x1-x0):Math.min(520/(x1-x0),440/(y1-y0)),pad=big?40:60,off=big?40:(W-(x1-x0)*k)/2,H=(y1-y0)*k+2*pad,
+X=b=>off+(b.x-x0)*k,Y=b=>pad+(y1-b.y)*k,svg=S('svg',{viewBox:`0 0 ${W} ${H}`,role:'group','aria-label':m.title+' map'}),c=L[lay],rad=big?7:13;
+for(const e of m.lines){const a=B[e.a],b=B[e.b];if(!a||!b)continue;const on=lay==='load'&&e.load!=null,p={x1:X(a),y1:Y(a),x2:X(b),y2:Y(b)};
+const w=(e.n===3?4:2)*(on?1.5:1)*(big?1:1.5),over=on&&e.load>=100;svg.append(S('line',{...p,stroke:on?(over?'var(--bad)':R[bin(e.load,c.edges)]):'var(--wire)','stroke-width':w,'stroke-linecap':'round',...(e.open?{'stroke-dasharray':'5 6'}:{})}));
+if(on){const h=S('line',{...p,stroke:'transparent','stroke-width':18});hook(h,[[e.load.toFixed(0)+'%','of rating'],[e.a+' to '+e.b,over?'overloaded':''],['Line',e.id]],`Line ${e.a} to ${e.b}, ${e.load.toFixed(0)} percent of rating`);svg.append(h)}}
+const names=new Set(['149','13','18','54','67','83','66','300','450','250','114','85','95']);
+for(const b of m.buses){const src=b.id===m.source,val=lay==='kw'?b.kw:lay==='v'?worst(b):null,cx=X(b),cy=Y(b);
+if(src)svg.append(S('rect',{x:cx-rad,y:cy-rad,width:2*rad,height:2*rad,rx:2,fill:'var(--ink)'}));
+else if(lay==='load')svg.append(S('circle',{cx,cy,r:big?2.5:5,fill:'var(--mut)'}));
+else{svg.append(S('circle',{cx,cy,r:rad,fill:val==null?'var(--wire)':R[bin(val,c.edges)],stroke:'var(--card)','stroke-width':2}));
+const h=S('circle',{cx,cy,r:big?12:22,fill:'transparent'}),mw=b.kw==null?'No DER study':(b.why===NONE?'At least ':'')+(b.kw/1000).toFixed(2)+' MW';
+hook(h,lay==='kw'?[[mw,''],['Bus '+b.id,b.ph?'phase '+b.ph:'low voltage'],b.kw!=null&&['Stops at:',b.why],b.kw0!=null&&[f(b.kw0)+' kW','with no reverse flow']]:[[val==null?'Not defined':val.toFixed(3)+' pu',''],['Bus '+b.id,''],b.v.length>1&&['All phases:',b.v.map(v=>v.toFixed(3)).join(', ')]],`Bus ${b.id}, ${lay==='kw'?mw:val+' per unit'}`);svg.append(h)}
+if(!big||names.has(b.id)||src){const t=S('text',{x:cx,y:cy-rad-5,'text-anchor':'middle','font-size':big?14:15,fill:'var(--ink)',stroke:'var(--card)','stroke-width':4,'paint-order':'stroke','pointer-events':'none'});t.textContent=src?(big?'150':'650'):b.id;svg.append(t)}}
+$('#svg').replaceChildren(svg);
+const K=$('#key');K.replaceChildren(...c.labels.map((t,i)=>{const s=el('span'),q=el('i',{class:lay==='load'?'l':'',style:'background:'+(lay==='load'&&i===4?'var(--bad)':R[i])});s.append(q,t);return s}));const s=el('span');s.append(el('i',{class:'s'}),'Substation');K.append(s);if(lay==='kw'){const o=el('span');o.append(el('i',{style:'background:var(--wire)'}),'Low voltage, not studied');K.append(o)}if(big){const o=el('span');o.textContent='Dashed line: open switch';K.append(o)}
+const st=m.buses.filter(b=>b.kw!=null),v=st.map(b=>b.kw).sort((a,b)=>a-b);
+$('#note').textContent=lay==='kw'?`${st.length} connection points studied, one DER at a time, with reverse flow at the substation allowed. Limits run from ${(v[0]/1000).toFixed(2)} to ${(v.at(-1)/1000).toFixed(2)} MW${st.some(b=>b.why===NONE)?', where the search stopped':''}. If reverse flow is not allowed, no bus can take more than about ${(Math.round(m.reverse_kw/100)/10).toFixed(1)} MW at minimum load.`
+:lay==='v'?'Colour shows the phase furthest from 1.0 pu. The planning band is 0.94 to 1.06 pu, and every bus is inside it.':big?'The red sections next to the substation carry more than their IEEE conductor rating at the published load.':'No line is overloaded at the published load. The 500 kVA transformer to bus 634 is, at 118%.';
+const T=el('table'),h=el('tr');['Bus','Phases','DER limit, kW','With no reverse flow, kW','What stops it','Voltage, pu'].forEach((t,i)=>h.append(el('th',{class:i==2||i==3?'n':''},t)));T.append(h);
+[...m.buses].sort((a,b)=>(b.kw??-1)-(a.kw??-1)).forEach(b=>{const r=el('tr');[b.id,b.ph??'–',b.kw==null?'–':f(b.kw),b.kw0==null?'–':f(b.kw0),b.why??'Not studied',b.v.map(v=>v.toFixed(3)).join(', ')||'–'].forEach((t,i)=>r.append(el('td',{class:i==2||i==3?'n':''},t)));T.append(r)});$('#tab').replaceChildren(T)}
+draw();
+const V=D.validation,n=V.ieee13.points+V.ieee123.points,pts=Object.values(D.maps).reduce((a,m)=>a+m.buses.filter(b=>b.kw!=null).length,0);
+[[f(n),'node voltages checked against IEEE'],[Math.max(V.ieee13.max_abs_error_pu,V.ieee123.max_abs_error_pu).toFixed(4)+' pu','largest difference found'],[f(pts),'DER connection points studied'],[D.fixes.length-1,'fixes compared on the 123-bus feeder']].forEach(([b,t])=>{const c=el('div',{class:'card'});c.append(el('b',{},b),el('span',{},t));$('#tiles').append(c)});
+const T=$('#val'),hr=el('tr');['Feeder','Voltages compared','Largest difference','Losses, IEEE','Losses, OpenDSS'].forEach((t,i)=>hr.append(el('th',{class:i?'n':''},t)));T.append(hr);
+for(const k of['ieee13','ieee123']){const v=V[k],r=el('tr');[D.maps[k].title,v.points,v.max_abs_error_pu.toFixed(4)+' pu',v.losses_kw.published.toFixed(1)+' kW',v.losses_kw.opendss.toFixed(1)+' kW'].forEach((t,i)=>r.append(el('td',{class:i?'n':''},t)));T.append(r)}
+const N={none:'Do nothing',capacitor:'Add a 600 kvar capacitor at bus 97',reconductor:'Rebuild the first 1,200 ft with larger wire',transfer:'Move 320 kW to another feeder'};
+D.fixes.forEach((o,i)=>{const t=el('div',{class:'t'+(i?'':' first')}),w=o.load/1.5;t.append(el('div',{style:`width:${w}%`}),el('span',{style:`left:${Math.max(w,o.load<100&&w+22>66?68:w)}%`},`${o.load.toFixed(0)}%, ${o.peak?o.peak+' violations':'all clear'}`));$('#fix').append(el('div',{},N[o.kind]||o.option),t)});
+D.assumptions.forEach(a=>$('#ass').append(el('li',{},a)));
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+bus,phases,hosting_kw_no_reverse_flow,hosting_kw_reverse_flow_allowed,first_limit,voltage_limit_kw,thermal_limit_kw,voltage_change_limit_kw,unbalance_limit_kw,reverse_flow_limit_kw
+632,ABC,1210,6000,none_in_range,,,,,1218
+670,ABC,1210,4827,voltage_change,,5859,4827,,1218
+rg60,ABC,1220,4444,thermal,,4444,,,1226
+671,ABC,1210,2960,voltage_change,,5843,2960,,1218
+692,ABC,1210,2960,voltage_change,,5843,2960,,1218
+633,ABC,1220,2632,thermal,,2632,4625,,1226
+680,ABC,1220,2500,voltage_change,4562,5312,2500,,1226
+675,ABC,1220,1921,thermal,4617,1921,2343,,1226
+646,BC,860,862,voltage,862,1175,987,2675,1256
+645,BC,850,856,voltage,856,1168,1231,2618,1243
+684,AC,710,712,voltage_change,993,1193,712,1362,1243
+652,A,390,393,voltage_change,593,462,393,806,1362
+611,C,250,250,thermal,506,250,468,700,1312

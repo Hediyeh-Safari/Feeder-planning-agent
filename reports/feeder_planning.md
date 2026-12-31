@@ -62,40 +62,49 @@ Each option is applied to the model and solved again at peak and at minimum load
 
 ### IEEE 13-bus
 
-Every three-phase primary bus.
+All 13 medium-voltage connection points: 8 three-phase, 3 two-phase, 2 single-phase. The full table is in [hosting_capacity_ieee13.csv](hosting_capacity_ieee13.csv).
+
+![Map, IEEE 13-bus](map_ieee13.png)
 
 ![Hosting capacity, IEEE 13-bus](hosting_capacity_ieee13.png)
 
-| Bus | Limit with no reverse flow | Limit if reverse flow is allowed | First limit reached |
-|---|---|---|---|
-| 632 | 1,210 kW | 6,000 kW | none up to 6,000 kW |
-| 670 | 1,210 kW | 4,827 kW | voltage step on trip |
-| rg60 | 1,220 kW | 4,444 kW | line or transformer rating |
-| 671 | 1,210 kW | 2,960 kW | voltage step on trip |
-| 692 | 1,210 kW | 2,960 kW | voltage step on trip |
-| 633 | 1,220 kW | 2,632 kW | line or transformer rating |
-| 680 | 1,220 kW | 2,500 kW | voltage step on trip |
-| 675 | 1,220 kW | 1,921 kW | line or transformer rating |
+| Bus | Phases | Limit with no reverse flow | Limit if reverse flow is allowed | First limit reached |
+|---|---|---|---|---|
+| 632 | ABC | 1,210 kW | 6,000 kW | none up to 6,000 kW |
+| 670 | ABC | 1,210 kW | 4,827 kW | voltage step on trip |
+| rg60 | ABC | 1,220 kW | 4,444 kW | line or transformer rating |
+| 671 | ABC | 1,210 kW | 2,960 kW | voltage step on trip |
+| 692 | ABC | 1,210 kW | 2,960 kW | voltage step on trip |
+| 633 | ABC | 1,220 kW | 2,632 kW | line or transformer rating |
+| 680 | ABC | 1,220 kW | 2,500 kW | voltage step on trip |
+| 675 | ABC | 1,220 kW | 1,921 kW | line or transformer rating |
+| 646 | BC | 860 kW | 862 kW | voltage limit |
+| 645 | BC | 850 kW | 856 kW | voltage limit |
+| 684 | AC | 710 kW | 712 kW | voltage step on trip |
+| 652 | A | 390 kW | 393 kW | voltage step on trip |
+| 611 | C | 250 kW | 250 kW | line or transformer rating |
 
 ### IEEE 123-bus
 
-A sample of 11 three-phase buses across the feeder, not all of them.
+All 128 medium-voltage connection points: 68 three-phase, 4 two-phase, 56 single-phase. The full table is in [hosting_capacity_ieee123.csv](hosting_capacity_ieee123.csv).
+
+![Map, IEEE 123-bus](map_ieee123.png)
 
 ![Hosting capacity, IEEE 123-bus](hosting_capacity_ieee123.png)
 
-| Bus | Limit with no reverse flow | Limit if reverse flow is allowed | First limit reached |
-|---|---|---|---|
-| 149 | 1,230 kW | 5,062 kW | line or transformer rating |
-| 13 | 1,230 kW | 4,781 kW | line or transformer rating |
-| 54 | 1,230 kW | 4,492 kW | line or transformer rating |
-| 18 | 1,230 kW | 4,202 kW | line or transformer rating |
-| 67 | 1,230 kW | 2,835 kW | voltage step on trip |
-| 97 | 1,230 kW | 2,702 kW | voltage step on trip |
-| 76 | 1,230 kW | 2,569 kW | voltage step on trip |
-| 450 | 1,240 kW | 2,031 kW | voltage step on trip |
-| 300 | 1,240 kW | 2,015 kW | voltage step on trip |
-| 83 | 1,240 kW | 1,882 kW | voltage limit |
-| 66 | 1,250 kW | 1,281 kW | line or transformer rating |
+| Bus | Phases | Limit with no reverse flow | Limit if reverse flow is allowed | First limit reached |
+|---|---|---|---|---|
+| 149 | ABC | 1,230 kW | 5,062 kW | line or transformer rating |
+| 13 | ABC | 1,230 kW | 4,781 kW | line or transformer rating |
+| 54 | ABC | 1,230 kW | 4,492 kW | line or transformer rating |
+| 18 | ABC | 1,230 kW | 4,202 kW | line or transformer rating |
+| 67 | ABC | 1,230 kW | 2,835 kW | voltage step on trip |
+| 97 | ABC | 1,230 kW | 2,702 kW | voltage step on trip |
+| 76 | ABC | 1,230 kW | 2,569 kW | voltage step on trip |
+| 450 | ABC | 1,240 kW | 2,031 kW | voltage step on trip |
+| 300 | ABC | 1,240 kW | 2,015 kW | voltage step on trip |
+| 83 | ABC | 1,240 kW | 1,882 kW | voltage limit |
+| 66 | ABC | 1,250 kW | 1,281 kW | line or transformer rating |
 
 ## 5. Assumptions
 
@@ -103,8 +112,8 @@ A sample of 11 three-phase buses across the feeder, not all of them.
 - Regulators act on their published settings
 - Ratings are the IEEE conductor and cable table ampacities
 - Line lengths L81 and L89 corrected to the IEEE line data
-- One new three-phase DER at a time; no other DER on the feeder
-- Searched in 250 kW steps up to 6000 kW, then refined to 10 kW
+- One new DER at a time, using every phase present at the bus; no other DER on the feeder
+- Searched up to 6,000 kW on three-phase buses, 3,000 kW on two-phase and 2,000 kW on single-phase, refined to 10 kW
 - Minimum load is 0.35 x peak: an assumption until replaced by metered data
 - Existing violations count only if the DER makes them worse by 0.002 pu or 1% of rating
 - Protection, flicker and harmonics are not part of this screen

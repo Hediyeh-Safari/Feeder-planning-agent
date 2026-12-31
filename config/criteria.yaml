@@ -18,4 +18,5 @@ unbalance:
   report_pct: 2.0
 der:
   voltage_change_pct: 4.0      # Hydro One TIR s. 2.2.2.3 ii: dip at PCC not more than 4% when the largest unit connects
+  unbalance_pct: 2.0           # Hydro One TIR s. 2.2.2.2 vi: single-phase DER alone must not cause more than 2%
   allow_reverse_at_head: false # ASSUMPTION: conservative until the station confirms reverse-flow capability

@@ -124,6 +124,7 @@ class Feeder:
         else:
             self.cmd("set controlmode=static")
             self.cmd("set maxcontroliter=100")
+            self.cmd("set maxiterations=100")  # the default 15 is too few for very large DER on weak branches
         self.base_kw = {n: self._load_kw(n) for n in dss.Loads.AllNames()}
         self.load_mult = 1.0
         if load_mult != 1.0:
@@ -250,15 +251,18 @@ class Feeder:
         ma = dss.Bus.puVmagAngle()
         return {ph: cmath.rect(ma[2 * k], math.radians(ma[2 * k + 1])) for k, ph in enumerate(dss.Bus.Nodes())}
 
-    def unbalance_pct(self, bus: str) -> float | None:
-        """Negative over positive sequence voltage."""
+    def sequence(self, bus: str) -> tuple[complex, complex] | None:
+        """Positive and negative sequence voltage, pu."""
         v = self.voltage(bus)
         if not {1, 2, 3} <= set(v):
             return None
         a = cmath.rect(1, 2 * math.pi / 3)
-        v1 = (v[1] + a * v[2] + a * a * v[3]) / 3
-        v2 = (v[1] + a * a * v[2] + a * v[3]) / 3
-        return 100 * abs(v2) / abs(v1)
+        return (v[1] + a * v[2] + a * a * v[3]) / 3, (v[1] + a * a * v[2] + a * v[3]) / 3
+
+    def unbalance_pct(self, bus: str) -> float | None:
+        """Negative over positive sequence voltage."""
+        s = self.sequence(bus)
+        return None if s is None else 100 * abs(s[1]) / abs(s[0])
 
     def reconductor(self, line: str):
         """Rebuild a section with 556.5 ACSR on the same poles (IEEE configuration 601: spacing 500, 4/0 neutral)."""

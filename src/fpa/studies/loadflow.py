@@ -48,7 +48,7 @@ def run_loadflow(network: str = "ieee13", load_mult: float = 1.0, profile: str |
                             "Ratings are the IEEE conductor and cable table ampacities"] + f.assumptions}
 
 
-def validate_loadflow(network: str = "ieee13", corrected: bool = True) -> dict:
+def validate_loadflow(network: str = "ieee13", corrected: bool = True, full: bool = False) -> dict:
     f = Feeder(network, mode="published", corrected=corrected)
     s = f.solve()
     alias = {"xfxfm1": None, "xf1": None, "610": None}
@@ -66,7 +66,7 @@ def validate_loadflow(network: str = "ieee13", corrected: bool = True) -> dict:
     pub = {"ieee13": (3577.191, 1724.772, 111.063), "ieee123": (3620.498, 1324.765, 95.611)}[network]
     return {"study": "loadflow_validation", "network": network, "points": len(errs),
             "max_abs_error_pu": abs(errs[0]["error_pu"]),
-            "mean_abs_error_pu": round(sum(abs(e["error_pu"]) for e in errs) / len(errs), 5), "worst": errs[:5],
+            "mean_abs_error_pu": round(sum(abs(e["error_pu"]) for e in errs) / len(errs), 5), "worst": errs if full else errs[:5],
             "source_kw": {"published": pub[0], "opendss": round(s.source_kw, 1)},
             "source_kvar": {"published": pub[1], "opendss": round(s.source_kvar, 1)},
             "losses_kw": {"published": pub[2], "opendss": round(s.loss_kw, 1)}, "not_compared": sorted(skipped)}
