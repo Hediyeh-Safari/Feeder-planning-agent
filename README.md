@@ -32,9 +32,9 @@ Each command prints JSON. The files in `skills/` tell an agent when to run each 
 
 - **The models match IEEE.** Largest voltage difference: 0.0013 pu on the 13-bus feeder and 0.0005 pu on the 123-bus feeder. The check also turned up two line lengths in the OpenDSS file that differ from the IEEE data. See [validation](docs/VALIDATION.md).
 - **The 123-bus feeder is overloaded as published.** Its first four sections run at 105% to 119% of the IEEE conductor rating. Rebuilding 1,200 ft clears it. A capacitor or a 320 kW load transfer does not.
-- **Size limits for DER depend on the bus.** On the 13-bus feeder, bus 675 takes about 1.9 MW before a cable reaches its rating. Bus 680 takes 2.5 MW before the voltage step on a trip exceeds 4%. Any DER above about 1.2 MW sends power back through the substation at minimum load.
+- **Size limits for DER depend on the bus.** On the 13-bus feeder, bus 675 takes about 1.9 MW before a cable reaches its rating. Bus 680 takes 2.5 MW before the voltage step on a trip exceeds 4%. On the 123-bus feeder, 11 sampled buses range from 5.1 MW next to the source (bus 149) to 1.3 MW at the end of a cable branch (bus 66). On either feeder, a DER above about 1.2 MW sends power back through the substation at minimum load.
 
-![Hosting capacity](reports/hosting_capacity.png)
+![Hosting capacity, IEEE 123-bus](reports/hosting_capacity_ieee123.png)
 
 Full results: [feeder planning report](reports/feeder_planning.md).
 

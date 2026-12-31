@@ -119,3 +119,8 @@ def test_cli_prints_json_and_rejects_bad_bus(capsys):
     assert main(["loadflow", "--network", "ieee123"]) == 0
     assert json.loads(capsys.readouterr().out)["violation_count"] == 4
     assert main(["hosting", "--buses", "611"]) == 2
+
+
+def test_hosting_on_123_bus_is_stronger_near_the_source():
+    r = {x["bus"]: x["hosting_if_reverse_flow_allowed_kw"] for x in hosting_capacity("ieee123", ["149", "67", "66"])["rows"]}
+    assert r["149"] > r["67"] > r["66"]

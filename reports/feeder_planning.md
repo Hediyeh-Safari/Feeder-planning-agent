@@ -60,7 +60,11 @@ Each option is applied to the model and solved again at peak and at minimum load
 
 ## 4. How much DER fits?
 
-![Hosting capacity](hosting_capacity.png)
+### IEEE 13-bus
+
+Every three-phase primary bus.
+
+![Hosting capacity, IEEE 13-bus](hosting_capacity_ieee13.png)
 
 | Bus | Limit with no reverse flow | Limit if reverse flow is allowed | First limit reached |
 |---|---|---|---|
@@ -72,6 +76,26 @@ Each option is applied to the model and solved again at peak and at minimum load
 | 633 | 1,220 kW | 2,632 kW | line or transformer rating |
 | 680 | 1,220 kW | 2,500 kW | voltage step on trip |
 | 675 | 1,220 kW | 1,921 kW | line or transformer rating |
+
+### IEEE 123-bus
+
+A sample of 11 three-phase buses across the feeder, not all of them.
+
+![Hosting capacity, IEEE 123-bus](hosting_capacity_ieee123.png)
+
+| Bus | Limit with no reverse flow | Limit if reverse flow is allowed | First limit reached |
+|---|---|---|---|
+| 149 | 1,230 kW | 5,062 kW | line or transformer rating |
+| 13 | 1,230 kW | 4,781 kW | line or transformer rating |
+| 54 | 1,230 kW | 4,492 kW | line or transformer rating |
+| 18 | 1,230 kW | 4,202 kW | line or transformer rating |
+| 67 | 1,230 kW | 2,835 kW | voltage step on trip |
+| 97 | 1,230 kW | 2,702 kW | voltage step on trip |
+| 76 | 1,230 kW | 2,569 kW | voltage step on trip |
+| 450 | 1,240 kW | 2,031 kW | voltage step on trip |
+| 300 | 1,240 kW | 2,015 kW | voltage step on trip |
+| 83 | 1,240 kW | 1,882 kW | voltage limit |
+| 66 | 1,250 kW | 1,281 kW | line or transformer rating |
 
 ## 5. Assumptions
 
