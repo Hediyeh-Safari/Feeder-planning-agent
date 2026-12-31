@@ -1,0 +1,21 @@
+# Planning criteria. Every number a study is judged against lives here, with its source.
+# Utilities differ: replace these with the customer's own criteria before a real study.
+profiles:
+  ontario:
+    v_min_pu: 0.94
+    v_max_pu: 1.06
+    source: "Hydro One DER TIR (R0, March 2026), s. 2.2.2.1 ii: PCC voltage within 0.94-1.06 p.u."
+  tight_5pct:
+    v_min_pu: 0.95
+    v_max_pu: 1.05
+    source: "+/-5% planning band, a common utility choice. ASSUMPTION: not quoted from a standard."
+default_profile: ontario
+
+thermal:
+  normal_pct: 100        # of the ampacity in the IEEE conductor/cable tables
+unbalance:
+  # IEEE test feeders are strongly unbalanced on purpose, so this is reported, not failed, in load-flow studies.
+  report_pct: 2.0
+der:
+  voltage_change_pct: 4.0      # Hydro One TIR s. 2.2.2.3 ii: dip at PCC not more than 4% when the largest unit connects
+  allow_reverse_at_head: false # ASSUMPTION: conservative until the station confirms reverse-flow capability

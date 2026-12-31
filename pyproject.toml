@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "feeder-planning-agent"
+version = "0.1.0"
+description = "Distribution planning studies as reusable agent skills, computed by OpenDSS"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = ["opendssdirect.py>=0.9.4", "numpy>=1.26", "pandas>=2.0", "pyyaml>=6.0", "matplotlib>=3.8"]
+
+[project.optional-dependencies]
+agent = ["anthropic>=0.80"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+fpa = "fpa.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
