@@ -6,6 +6,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+from . import provenance
 from .config import ROOT
 from .studies.fixes import compare_fixes
 from .studies.hosting import hosting_capacity
@@ -122,7 +123,7 @@ def feeder_planning_report() -> str:
             lim = {k: v for k, v in r["limit_by_criterion_kw"].items() if k != "reverse_flow"}
             L.append(f"| {r['bus']} | {r['phases']} | {r['hosting_kw']:,} kW | {r['hosting_if_reverse_flow_allowed_kw']:,} kW | {NAMES[min(lim, key=lim.get)] if lim else 'none up to 6,000 kW'} |")
         L.append("")
-    L += ["## 5. Assumptions", ""]
+    L += [*provenance.markdown("planning"), "## 5. Assumptions", ""]
     L += [f"- {x}" for x in dict.fromkeys(lf["ieee123"]["assumptions"] + h["ieee13"]["assumptions"] + [fx["ieee13"]["ranking_rule"]])]
     p = OUT / "feeder_planning.md"
     p.write_text("\n".join(L) + "\n")

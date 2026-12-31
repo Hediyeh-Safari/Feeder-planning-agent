@@ -13,13 +13,14 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
+from . import provenance
 from .config import ROOT
 from .engine import Feeder
 from .report import _axes, _bars, _limit
 from .studies.faults import validate_faults
 from .studies.protection import INF, Scheme, der_impact, fuse_time, protection, relay_time, slow_clearing_options
 from .studies.replay import replay
-from .visual import INK, MUTED, RAMP, SOURCE, TITLE, WIRE, coordinates
+from .visual import INK, MUTED, RAMP, SOURCE, TITLE, WIRE, coordinates, fill
 
 OUT = ROOT / "reports"
 NETS = ("ieee13", "ieee123")
@@ -174,7 +175,7 @@ def protection_report() -> str:
             "options": {n: [slim(o) for o in d[n]["options"]] for n in NETS}, "replay": x["replay"],
             "assumptions": d["ieee123"]["p"]["assumptions"] + der["ieee123"]["assumptions"]}
     style = re.search(r"<style>(.*?)</style>", (ROOT / "src/fpa/templates/report.html").read_text(), re.S)[1]
-    html = (ROOT / "src/fpa/templates/protection.html").read_text().replace("/*STYLE*/", style)
+    html = fill("protection", (ROOT / "src/fpa/templates/protection.html").read_text()).replace("/*STYLE*/", style)
     (ROOT / "docs/protection.html").write_text(html.replace("/*DATA*/null", json.dumps(data, separators=(",", ":")).replace("</", "<\\/")))
     _markdown(x)
     return "reports/protection.md"
@@ -212,6 +213,6 @@ def _markdown(x: dict):
             q = [r for r in der[n]["rows"] if r["kind"] == k]
             bad = lambda c: sum(not r["ok"][c] for r in q)  # noqa: B023, E731
             L.append(f"| {t[n]} | {k} | {len(q)} | {sum(r['protection_kw'] >= r['kw'] for r in q)} | {bad('cut')} | {bad('reach')} | {bad('backfeed')} |")
-    L += ["", "All rows: [13-bus](der_protection_ieee13.csv), [123-bus](der_protection_ieee123.csv).", "", "## 6. Assumptions", ""]
+    L += ["", "All rows: [13-bus](der_protection_ieee13.csv), [123-bus](der_protection_ieee123.csv).", "", *provenance.markdown("protection"), "## 6. Assumptions", ""]
     L += [f"- {a}" for a in d["ieee123"]["p"]["assumptions"] + der["ieee123"]["assumptions"]]
     (OUT / "protection.md").write_text("\n".join(L) + "\n")

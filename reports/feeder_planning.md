@@ -106,6 +106,18 @@ All 128 medium-voltage connection points: 68 three-phase, 4 two-phase, 56 single
 | 83 | ABC | 1,240 kW | 1,882 kW | voltage limit |
 | 66 | ABC | 1,250 kW | 1,281 kW | line or transformer rating |
 
+## Where does each number come from?
+
+| Type | What | Source |
+|---|---|---|
+| Published | Lines, loads, switches and regulators | IEEE PES test feeders 13 and 123, OpenDSS files in networks/ |
+| Published | Voltages and losses used as the check | IEEE test feeder documents, stored in data/published/*_voltages.csv |
+| Published | Voltage band 0.94 to 1.06 pu, 4% voltage step, 2% unbalance | Hydro One DER Technical Interconnection Requirements, March 2026 |
+| Published | Line and cable ratings | Conductor tables in the IEEE documents |
+| Calculated | Every voltage, loading, loss and DER limit | OpenDSS, by fpa loadflow, fpa fixes and fpa hosting |
+| Our choice | Minimum load is 35% of peak | No metered data comes with these feeders |
+| Our choice | Which fixes to compare, and their sizes | Typical options, tested by solving the feeder again |
+
 ## 5. Assumptions
 
 - Substation bus held at 1.0 pu, as in the IEEE case

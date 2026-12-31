@@ -6,6 +6,7 @@ import json
 import sys
 
 from .engine import NETWORKS, StudyError
+from .studies.contingency import n1_scan, plan_restoration, planned_transfer, switch_13
 from .studies.faults import fault_table, validate_faults
 from .studies.fixes import compare_fixes
 from .studies.hosting import hosting_capacity
@@ -44,11 +45,23 @@ def main(argv: list[str] | None = None) -> int:
     study("der-protection", "effect of a DER on fault currents and protection", lambda a: der_impact(a.network, a.buses, a.kw, a.kinds),
           buses=some, kw=dict(type=int, default=None, help="DER size; default is the step 1 hosting limit"),
           kinds=dict(nargs="*", default=["inverter", "synchronous"], choices=["inverter", "synchronous"]))
+    def restore(a):
+        if a.network == "ieee13":
+            return switch_13(a.load_mult)
+        return plan_restoration(a.section, a.load_mult, a.external_ties) if a.section else n1_scan(a.load_mult, a.external_ties)
+
+    study("restore", "isolate a faulted section and restore the rest", restore, section=dict(default=None, help="S1 to S5; default is all"),
+          load_mult=load, external_ties=dict(action="store_true", help="allow ties to other feeders (assumed capacity)"))
+    study("transfer", "move load to another path without an outage (123-bus)", lambda a: planned_transfer(a.load_mult), load_mult=load)
     r = sub.add_parser("report", help="run a study end to end and write its report and page")
-    r.add_argument("--study", default="planning", choices=["planning", "protection"])
+    r.add_argument("--study", default="planning", choices=["planning", "protection", "switching"])
     r.set_defaults(fn=None)
     a = p.parse_args(argv)
     if a.cmd == "report":
+        if a.study == "switching":
+            from .switching_report import switching_report
+            print(switching_report())
+            return 0
         if a.study == "protection":
             from .protection_report import protection_report
             print(protection_report())

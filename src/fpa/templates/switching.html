@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feeder Planning Agent: switching and restoration</title>
+<meta name="description" content="Fault isolation and service restoration on the IEEE 123-bus and 13-bus feeders, solved in OpenDSS after every switching step.">
+<style>/*STYLE*/
+.seg{flex-wrap:wrap}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}.steps li{margin:0}
+.steps button{font:inherit;font-size:14px;text-align:left;width:100%;border:0;border-left:3px solid var(--line);background:none;color:var(--ink);padding:9px 12px;cursor:pointer}
+.steps button[aria-current=step]{border-left-color:var(--accent);background:var(--page);font-weight:600}
+.play{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+.now{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:6px 10px 12px}.now b{display:block;font-size:22px;line-height:1.2}.now span{font-size:13px;color:var(--mut)}
+.go{font:inherit;font-size:14px;border:0;border-radius:9px;background:var(--accent);color:var(--card);padding:9px 16px;cursor:pointer}
+.heat td{text-align:center;white-space:nowrap}.heat td:first-child{text-align:left}.heat i{display:block;border-radius:6px;padding:5px 8px;font-style:normal;color:#fff}
+@media(max-width:820px){.play{grid-template-columns:1fr}.now{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>A section fails. Who gets power back?</h1>
+<p>Fault isolation and restoration on two public IEEE test feeders. OpenDSS solves the feeder again after every switching action, so a plan counts only if voltages and line loadings stay within limits.</p>
+<p><!--NAV--> <a href="https://github.com/Hediyeh-Safari/Feeder-planning-agent">Code and tests on GitHub</a></p>
+<div class="tiles" id="tiles"></div>
+</div></header>
+<main>
+<section>
+<h2>Watch the restoration</h2>
+<p class="mut">Pick where the fault is, then step through the switching.</p>
+<div class="bar"><div class="seg" id="sec" role="group" aria-label="Fault in section"></div><div class="seg" id="lvl" role="group" aria-label="Load level"></div><div class="seg" id="ext" role="group" aria-label="Ties"></div></div>
+<div class="play">
+<div class="card map"><div class="now" id="now"></div><div id="svg"></div><div class="key" id="key"></div></div>
+<div class="card"><h3>Switching steps</h3><ol class="steps" id="steps"></ol><p style="margin:14px 0 0"><button class="go" id="go" type="button">Play</button></p><p class="mut" id="note" style="margin-top:14px;font-size:14px" role="status"></p></div>
+</div>
+</section>
+<section>
+<h2>When does it stop working?</h2>
+<p>The feeder's own tie can carry the healthy load at most load levels. Each cell shows how much of the healthy load behind the fault gets power back.</p>
+<div class="scroll card"><table class="heat" id="heat"></table><div class="key" id="hkey" style="padding:12px 0 0"></div></div>
+<p style="margin-top:14px">At full peak, closing the tie after a fault in S2 would load the first line section to 100.7% and pull bus 71 down to 0.936 pu, just outside the limits. The line rebuild from step 1 fixes that too.</p>
+<p>From 80% load, the recloser at 18-135 carries more current than its step 2 setting allows. It would trip on load, so its setting must be raised before the tie is closed.</p>
+</section>
+<section>
+<h2>Moving load without an outage</h2>
+<p>For planned work, section S5 can move from SW5 to SW7. The tie closes first, then the old path opens, so no one loses power.</p>
+<div class="scroll card"><table id="move"></table></div>
+</section>
+<section>
+<h2>The 13-bus feeder has no way around</h2>
+<p id="t13"></p>
+<div class="card map"><div id="svg13"></div></div>
+</section>
+<!--SOURCES-->
+<section>
+<h2>What to keep in mind</h2>
+<div class="two">
+<div class="card"><h3>Assumptions</h3><ul id="ass"></ul></div>
+<div class="card"><h3>On a real utility feeder, I would change</h3><ul>
+<li>Get the real spare capacity of each tie from the neighbouring feeder.</li>
+<li>Add cold-load pickup, since load is higher after a long outage.</li>
+<li>Check fault currents and settings again in the new switch positions.</li>
+<li>Add switch types, crew travel time and customer counts.</li>
+<li>Have the control room approve every switching order.</li></ul></div>
+</div>
+</section>
+</main>
+<footer>IEEE PES test feeders, not utility data. For screening only; not a switching order.</footer>
+<script>
+const D=/*DATA*/null;
+const $=s=>document.querySelector(s),el=(t,a={},x)=>{const e=document.createElement(t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e},
+S=(t,a={})=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e},f=n=>Math.round(n).toLocaleString('en-US');
+let sec='S2',lvl='0.7',ext='0',at=99,timer=null;
+const G=D.g.ieee123,run=()=>D.runs[`${lvl}|${ext}|${sec}`],frames=()=>[{t:'Before the fault',live:Object.keys(G.sections),closed:['sw1','sw2','sw3','sw4','sw5'],kw:D.total[lvl],before:1},...run().seq];
+function seg(id,opts,get,set){const h=$(id);h.replaceChildren(...opts.map(([k,t])=>{const b=el('button',{type:'button','aria-pressed':k===get()},t);b.onclick=()=>{stop();set(k);at=99;draw();[...h.children].forEach((c,i)=>c.setAttribute('aria-pressed',opts[i][0]===k))};return b}))}
+seg('#sec',Object.keys(G.sections).map(k=>[k,'Fault in '+k]),()=>sec,k=>sec=k);
+seg('#lvl',[['0.7','70% load'],['1.0','Peak load']],()=>lvl,k=>lvl=k);
+seg('#ext',[['0','Own tie only'],['1','With ties to other feeders']],()=>ext,k=>ext=k);
+const stop=()=>{clearInterval(timer);timer=null;$('#go').textContent='Play'};
+$('#go').onclick=()=>{if(timer)return stop();at=0;draw();$('#go').textContent='Stop';timer=setInterval(()=>{if(at>=frames().length-1)return stop();at++;draw()},1500)};
+function map(g,W,H,k,col,sw){const xs=g.buses.map(b=>b.x),ys=g.buses.map(b=>b.y),x0=Math.min(...xs),y1=Math.max(...ys),off=(W-(Math.max(...xs)-x0)*k)/2,B=Object.fromEntries(g.buses.map(b=>[b.id,b])),X=b=>off+(b.x-x0)*k,Y=b=>40+(y1-b.y)*k,svg=S('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Feeder map'});
+for(const e of g.lines){if(sw[e.id]!==undefined)continue;const a=B[e.a],b=B[e.b];svg.append(S('line',{x1:X(a),y1:Y(a),x2:X(b),y2:Y(b),stroke:col(a.s==='SUB'?b.s:a.s),'stroke-width':e.n===3?5:2.5,'stroke-linecap':'round',style:'transition:stroke .4s'}))}
+for(const b of g.buses)svg.append(b.s==='SUB'&&['150','650'].includes(b.id)?S('rect',{x:X(b)-9,y:Y(b)-9,width:18,height:18,fill:'var(--ink)'}):S('circle',{cx:X(b),cy:Y(b),r:5,fill:col(b.s),stroke:'var(--card)','stroke-width':1.5,style:'transition:fill .4s'}));
+const txt=(x,y,t,w=400,s=14)=>{const e=S('text',{x,y,'text-anchor':'middle','font-size':s,'font-weight':w,fill:'var(--ink)',stroke:'var(--card)','stroke-width':4,'paint-order':'stroke'});e.textContent=t;svg.append(e)};
+return{svg,B,X,Y,txt}}
+const LAB={S1:['149',34,-50],S2:['64',-40,34],S3:['50',0,-16],S4:['76',50,60],S5:['105',-46,-30]};
+function draw(){const F=frames();at=Math.min(at,F.length-1);const c=F[at],r=run(),faulted=c.before?null:sec,col=s=>s==='SUB'||c.live.includes(s)?'var(--bar)':s===faulted?'var(--bad)':'var(--wire)';
+const xs=G.buses.map(b=>b.x),ys=G.buses.map(b=>b.y),k=920/(Math.max(...xs)-Math.min(...xs)),H=(Math.max(...ys)-Math.min(...ys))*k+80,M=map(G,1000,H,k,col,D.ends);
+for(const id in D.ends){const[a,b]=D.ends[id].map(x=>M.B[x]);if(!a||!b)continue;const on=c.closed.includes(id),x=(M.X(a)+M.X(b))/2,y=(M.Y(a)+M.Y(b))/2;M.svg.append(S('line',{x1:M.X(a),y1:M.Y(a),x2:M.X(b),y2:M.Y(b),stroke:on?'var(--ink)':'var(--wire)','stroke-width':3,...(on?{}:{'stroke-dasharray':'3 4'})}));
+M.svg.append(S('rect',{x:x-7,y:y-7,width:14,height:14,rx:2,fill:on?'var(--ink)':'var(--card)',stroke:'var(--ink)','stroke-width':2}));M.txt(x,y-13,id.toUpperCase(),600)}
+if(ext==='1')for(const id in D.ext){const b=M.B[D.ext[id]];if(!b)continue;const on=c.closed.includes(id);M.svg.append(S('circle',{cx:M.X(b),cy:M.Y(b),r:11,fill:on?'var(--limit)':'none',stroke:'var(--limit)','stroke-width':2.5}));M.txt(M.X(b),M.Y(b)+28,'Tie '+b.id,600)}
+for(const s in LAB){const b=M.B[LAB[s][0]];if(b)M.txt(M.X(b)+LAB[s][1],M.Y(b)+LAB[s][2],s,700,20)}
+$('#svg').replaceChildren(M.svg);
+$('#steps').replaceChildren(...F.map((x,i)=>{const l=el('li'),b=el('button',{type:'button',...(i===at?{'aria-current':'step'}:{})},`${i}. ${x.t}`);b.onclick=()=>{stop();at=i;draw()};l.append(b);return l}));
+const dead=!c.live.length;$('#now').replaceChildren(...[[f(c.kw)+' kW',`served of ${f(D.total[lvl])} kW`],[dead||c.before?'–':c.v.toFixed(3)+' pu','lowest voltage'],[dead||c.before?'–':Math.round(c.load)+'%','highest line loading'],[dead||c.before?'–':String(c.bad),'limits broken']].map(([a,b])=>{const d=el('div');d.append(el('b',{},a),el('span',{},b));return d}));
+const left=r.healthy-r.restored;$('#note').textContent=(r.healthy===0?'No healthy section lies behind this fault, so there is nothing to pick up.':left<1?`All ${f(r.healthy)} kW of healthy load behind the fault gets power back. The ${f(r.lost)} kW in the faulted section waits for repair.`:`${f(r.restored)} of ${f(r.healthy)} kW of healthy load gets power back. The rest would break a limit or has no other path.`)+(r.prot.length?` The ${r.prot.join(' and ')} needs a higher setting first.`:'')+(F[F.length-1].bad?' The limits still broken were already broken before the fault, or come from the remaining peak load.':'')}
+$('#key').replaceChildren(...[['var(--bar)','Has power'],['var(--bad)','Faulted section'],['var(--wire)','No power']].map(([c,t])=>{const s=el('span');s.append(el('i',{class:'l',style:'background:'+c}),t);return s}),...[['var(--ink)','Switch closed'],['var(--card)','Switch open']].map(([c,t])=>{const s=el('span');s.append(el('i',{style:`background:${c};border:2px solid var(--ink);border-radius:2px`}),t);return s}));
+draw();
+const base=D.runs['0.7|0|S2'];
+[[Object.keys(D.runs).length,'restoration cases solved'],[`${f(base.restored)} kW`,'healthy load restored after a fault in S2, at 70% load'],['80%','load level where a recloser setting must change'],[f(D.s13.rows[1].unserved_kw)+' kW','the most the one switch can isolate on the 13-bus feeder']].forEach(([b,t])=>{const c=el('div',{class:'card'});c.append(el('b',{},b),el('span',{},t));$('#tiles').append(c)});
+(()=>{const T=$('#heat'),k=Object.keys(D.sweep),h=el('tr');h.append(el('th',{},'Load, percent of peak'));D.sweep[k[0]].forEach(r=>h.append(el('th',{style:'text-align:center'},Math.round(100*r.load_mult)+'%')));T.append(h);
+for(const n of k){const r=el('tr');r.append(el('td',{},n));for(const x of D.sweep[n]){const d=el('td');d.append(el('i',{style:'background:'+(x.restored_pct<100?'var(--bad)':x.protection_trips.length?'#b8500f':'#1b64be')},x.restored_pct+'%'));r.append(d)}T.append(r)}
+$('#hkey').append(...[['#1b64be','Restored'],['#b8500f','Restored, but the 18-135 recloser setting is too low'],['var(--bad)','Not all restored']].map(([c,t])=>{const s=el('span');s.append(el('i',{style:'border-radius:3px;background:'+c}),t);return s}))})();
+(()=>{const T=$('#move'),h=el('tr');['Load','Voltage across the open tie','While both are closed','After SW5 opens','Result'].forEach(t=>h.append(el('th',{},t)));T.append(h);for(const k in D.move){const m=D.move[k],r=el('tr');[Math.round(100*k)+'%',m.diff.toFixed(1)+'%',`${m.seq[1].max_line_loading_pct}% loading`,`${m.seq[2].max_line_loading_pct}% loading`,m.ok?'Acceptable':'Not acceptable: the feeder is already overloaded at peak'].forEach(t=>r.append(el('td',{},t)));T.append(r)}})();
+(()=>{const g=D.g.ieee13,a=D.s13.rows[0],b=D.s13.rows[1];$('#t13').textContent=`It has one switch, 671-692, and no tie. After a fault beyond the switch, ${f(D.s13.total_kw-b.unserved_kw)} of ${f(D.s13.total_kw)} kW can be served again. A fault anywhere else leaves all ${f(a.unserved_kw)} kW out until repair.`;
+const xs=g.buses.map(p=>p.x),ys=g.buses.map(p=>p.y),k=Math.min(520/(Math.max(...xs)-Math.min(...xs)),340/(Math.max(...ys)-Math.min(...ys))),M=map(g,1000,(Math.max(...ys)-Math.min(...ys))*k+80,k,s=>s==='B'?'var(--bad)':'var(--bar)',{'671692':1}),p=M.B['671'],q=M.B['692'],x=(M.X(p)+M.X(q))/2,y=M.Y(p);
+M.svg.append(S('rect',{x:x-8,y:y-8,width:16,height:16,rx:2,fill:'var(--card)',stroke:'var(--ink)','stroke-width':2}));M.txt(x,y-16,'Switch, open',600);for(const b of g.buses)if(!['671','692'].includes(b.id))M.txt(M.X(b),M.Y(b)-12,b.id);$('#svg13').append(M.svg)})();
+D.assumptions.forEach(a=>$('#ass').append(el('li',{},a)));
+</script>
+</body>
+</html>

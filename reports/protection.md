@@ -116,6 +116,25 @@ Each three-phase bus gets the largest DER that passed step 1. The faults are the
 
 All rows: [13-bus](der_protection_ieee13.csv), [123-bus](der_protection_ieee123.csv).
 
+## Where does each number come from?
+
+| Type | What | Source |
+|---|---|---|
+| Published | Lines, loads, switches and regulators | IEEE PES test feeders 13 and 123, OpenDSS files in networks/ |
+| Published | 1,717 fault currents used as the check | IEEE short-circuit test case, stored in data/published/*_faults.csv |
+| Published | Source impedance | Kersting and Shirek, Short Circuit Analysis of IEEE Test Feeders, 2012, eq. 15 |
+| Published | 20 ohm resistive fault | IEEE short-circuit test case |
+| Published | Pickup rules: 2 x load, 50% of load for ground, 1.5 x margin | GE, Distribution System Feeder Overcurrent Protection |
+| Published | 0.3 s between two devices | USDA RUS Bulletin 1724E-102 |
+| Published | Inverter fault current, 1.4 x rated | OEB DER Connection Procedures v3, Appendix A |
+| Published | Relay curve | IEEE C37.112 very inverse equation |
+| Calculated | Every fault current | OpenDSS, by fpa faults and fpa protection |
+| Calculated | Every clearing time | The current from OpenDSS, put into the relay or fuse curve. Five were replayed in OpenDSS time simulation |
+| Our choice | Where the relay, reclosers and fuses are | IEEE publishes no protection for these feeders |
+| Our choice | 2 s clearing target, 10% current cut flag, 12.5 kA rating, fuse margin 1.5 | Project assumptions in config/criteria.yaml |
+| Our choice | Synchronous machine reactance 0.2 pu | Typical value, an assumption |
+| Our choice | Fuse curve | The approximate T-link curve built into OpenDSS, not a manufacturer curve |
+
 ## 6. Assumptions
 
 - The IEEE feeders have no published protection. Device places and settings are designed here from the rules in config/criteria.yaml

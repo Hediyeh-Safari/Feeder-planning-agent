@@ -52,6 +52,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--accent)}
 .fix .t.first::before{content:"Rating, 100%";position:absolute;left:66.667%;transform:translateX(-50%);top:-28px;font-size:13px;color:var(--mut)}
 ul{padding-left:20px;margin:8px 0}li{margin:4px 0}
 footer{padding-bottom:60px;color:var(--mut);font-size:14px}
+.tag{display:inline-block;white-space:nowrap;font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;border:1px solid var(--line)}.tag.calculated{background:var(--accent);color:var(--card);border-color:var(--accent)}.tag.our{border-color:var(--limit)}.src td{white-space:normal!important;min-width:120px}
 @media(max-width:820px){.tiles,.flow{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.fix{grid-template-columns:1fr;gap:4px}.fix .t{margin-bottom:12px}.fix .t.first{margin-top:26px}.fix .t span{font-size:12px}.scroll td,.scroll th{white-space:nowrap}}
 @media(max-width:560px){.fix .t{margin-right:56px}}
 
@@ -67,7 +68,7 @@ footer{padding-bottom:60px;color:var(--mut);font-size:14px}
 <header><div>
 <h1>When something goes wrong, what trips?</h1>
 <p>Short circuit and protection on two public IEEE test feeders. Every fault current was solved in OpenDSS. The IEEE feeders come without protection, so the devices here are a design example.</p>
-<p><a href="index.html">Step 1: load flow and DER capacity</a> &nbsp; <a href="https://github.com/Hediyeh-Safari/Feeder-planning-agent">Code and tests on GitHub</a></p>
+<p><a href="index.html">1. Load flow and DER capacity</a> &nbsp; <a href="switching.html">3. Switching and restoration</a> &nbsp;  <a href="https://github.com/Hediyeh-Safari/Feeder-planning-agent">Code and tests on GitHub</a></p>
 <div class="tiles" id="tiles"></div>
 </div></header>
 <main>
@@ -103,6 +104,7 @@ footer{padding-bottom:60px;color:var(--mut);font-size:14px}
 <div class="pair" id="der"></div>
 <p style="margin-top:14px">A DER can do harm in two ways. It feeds part of the fault, so the relay upstream sees less current. It also feeds faults behind a recloser, which can trip the recloser by mistake. A directional setting would address the second.</p>
 </section>
+<section id='sources'><h2>Where does each number come from?</h2><p>Three kinds: published by others, calculated here, and chosen for this project.</p><div class='scroll card'><table class='src'><tr><th>Type</th><th>What</th><th>Source</th></tr><tr><td><b class='tag published'>Published</b></td><td>Lines, loads, switches and regulators</td><td>IEEE PES test feeders 13 and 123, OpenDSS files in networks/</td></tr><tr><td><b class='tag published'>Published</b></td><td>1,717 fault currents used as the check</td><td>IEEE short-circuit test case, stored in data/published/*_faults.csv</td></tr><tr><td><b class='tag published'>Published</b></td><td>Source impedance</td><td>Kersting and Shirek, Short Circuit Analysis of IEEE Test Feeders, 2012, eq. 15</td></tr><tr><td><b class='tag published'>Published</b></td><td>20 ohm resistive fault</td><td>IEEE short-circuit test case</td></tr><tr><td><b class='tag published'>Published</b></td><td>Pickup rules: 2 x load, 50% of load for ground, 1.5 x margin</td><td>GE, Distribution System Feeder Overcurrent Protection</td></tr><tr><td><b class='tag published'>Published</b></td><td>0.3 s between two devices</td><td>USDA RUS Bulletin 1724E-102</td></tr><tr><td><b class='tag published'>Published</b></td><td>Inverter fault current, 1.4 x rated</td><td>OEB DER Connection Procedures v3, Appendix A</td></tr><tr><td><b class='tag published'>Published</b></td><td>Relay curve</td><td>IEEE C37.112 very inverse equation</td></tr><tr><td><b class='tag calculated'>Calculated</b></td><td>Every fault current</td><td>OpenDSS, by fpa faults and fpa protection</td></tr><tr><td><b class='tag calculated'>Calculated</b></td><td>Every clearing time</td><td>The current from OpenDSS, put into the relay or fuse curve. Five were replayed in OpenDSS time simulation</td></tr><tr><td><b class='tag our'>Our choice</b></td><td>Where the relay, reclosers and fuses are</td><td>IEEE publishes no protection for these feeders</td></tr><tr><td><b class='tag our'>Our choice</b></td><td>2 s clearing target, 10% current cut flag, 12.5 kA rating, fuse margin 1.5</td><td>Project assumptions in config/criteria.yaml</td></tr><tr><td><b class='tag our'>Our choice</b></td><td>Synchronous machine reactance 0.2 pu</td><td>Typical value, an assumption</td></tr><tr><td><b class='tag our'>Our choice</b></td><td>Fuse curve</td><td>The approximate T-link curve built into OpenDSS, not a manufacturer curve</td></tr></table></div></section>
 <section>
 <h2>What to keep in mind</h2>
 <div class="two">

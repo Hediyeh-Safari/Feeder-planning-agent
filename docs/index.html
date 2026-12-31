@@ -52,6 +52,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--accent)}
 .fix .t.first::before{content:"Rating, 100%";position:absolute;left:66.667%;transform:translateX(-50%);top:-28px;font-size:13px;color:var(--mut)}
 ul{padding-left:20px;margin:8px 0}li{margin:4px 0}
 footer{padding-bottom:60px;color:var(--mut);font-size:14px}
+.tag{display:inline-block;white-space:nowrap;font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;border:1px solid var(--line)}.tag.calculated{background:var(--accent);color:var(--card);border-color:var(--accent)}.tag.our{border-color:var(--limit)}.src td{white-space:normal!important;min-width:120px}
 @media(max-width:820px){.tiles,.flow{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.fix{grid-template-columns:1fr;gap:4px}.fix .t{margin-bottom:12px}.fix .t.first{margin-top:26px}.fix .t span{font-size:12px}.scroll td,.scroll th{white-space:nowrap}}
 @media(max-width:560px){.fix .t{margin-right:56px}}
 </style>
@@ -60,7 +61,7 @@ footer{padding-bottom:60px;color:var(--mut);font-size:14px}
 <header><div>
 <h1>How much can this feeder take?</h1>
 <p>Planning studies on two public IEEE test feeders, packaged as skills an AI agent can run. The agent picks the study and explains the result. Every electrical number on this page was solved in OpenDSS.</p>
-<p><a href="protection.html">Step 2: short circuit and protection</a> &nbsp; <a href="https://github.com/Hediyeh-Safari/Feeder-planning-agent">Code and tests on GitHub</a></p>
+<p><a href="protection.html">2. Short circuit and protection</a> &nbsp; <a href="switching.html">3. Switching and restoration</a> &nbsp;  <a href="https://github.com/Hediyeh-Safari/Feeder-planning-agent">Code and tests on GitHub</a></p>
 <div class="tiles" id="tiles"></div>
 </div></header>
 <main>
@@ -92,6 +93,7 @@ footer{padding-bottom:60px;color:var(--mut);font-size:14px}
 <p>At its published load, the 123-bus feeder overloads its first four sections by up to 19%. Only rebuilding them clears every violation.</p>
 <div class="card"><h3>Highest line loading at peak, percent of rating</h3><div class="fix" id="fix"></div></div>
 </section>
+<section id='sources'><h2>Where does each number come from?</h2><p>Three kinds: published by others, calculated here, and chosen for this project.</p><div class='scroll card'><table class='src'><tr><th>Type</th><th>What</th><th>Source</th></tr><tr><td><b class='tag published'>Published</b></td><td>Lines, loads, switches and regulators</td><td>IEEE PES test feeders 13 and 123, OpenDSS files in networks/</td></tr><tr><td><b class='tag published'>Published</b></td><td>Voltages and losses used as the check</td><td>IEEE test feeder documents, stored in data/published/*_voltages.csv</td></tr><tr><td><b class='tag published'>Published</b></td><td>Voltage band 0.94 to 1.06 pu, 4% voltage step, 2% unbalance</td><td>Hydro One DER Technical Interconnection Requirements, March 2026</td></tr><tr><td><b class='tag published'>Published</b></td><td>Line and cable ratings</td><td>Conductor tables in the IEEE documents</td></tr><tr><td><b class='tag calculated'>Calculated</b></td><td>Every voltage, loading, loss and DER limit</td><td>OpenDSS, by fpa loadflow, fpa fixes and fpa hosting</td></tr><tr><td><b class='tag our'>Our choice</b></td><td>Minimum load is 35% of peak</td><td>No metered data comes with these feeders</td></tr><tr><td><b class='tag our'>Our choice</b></td><td>Which fixes to compare, and their sizes</td><td>Typical options, tested by solving the feeder again</td></tr></table></div></section>
 <section>
 <h2>What to keep in mind</h2>
 <div class="two">

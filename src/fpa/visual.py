@@ -9,6 +9,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+from . import provenance
 from .config import ROOT
 from .engine import Feeder
 from .studies.loadflow import validate_loadflow
@@ -22,6 +23,16 @@ LIMIT = {"voltage": "Voltage limit", "thermal": "Line or transformer rating", "v
 TITLE = {"ieee13": "IEEE 13-bus feeder", "ieee123": "IEEE 123-bus feeder"}
 COORDS = {"ieee13": "networks/13Bus/IEEE13Node_BusXY.csv", "ieee123": "networks/123Bus/BusCoords.dat"}
 SOURCE = {"ieee13": "650", "ieee123": "150"}
+
+
+PAGES = [("planning", "index.html", "1. Load flow and DER capacity"), ("protection", "protection.html", "2. Short circuit and protection"),
+         ("switching", "switching.html", "3. Switching and restoration")]
+
+
+def fill(step: str, html: str) -> str:
+    """Links between the step pages, and the table of sources."""
+    nav = " &nbsp; ".join(f'<a href="{f}">{t}</a>' for s, f, t in PAGES if s != step) + " &nbsp; "
+    return html.replace("<!--NAV-->", nav).replace("<!--SOURCES-->", provenance.html(step))
 
 
 def coordinates(network: str) -> dict[str, tuple[float, float]]:
@@ -119,6 +130,6 @@ def write_page(hosting: dict, fixes: dict, loadflows: dict) -> str:
     opt = [{"option": o["option"], "kind": o["kind"], "load": o["peak"]["max_line_loading_pct"], "peak": o["peak"]["violations"],
             "light": o["minimum_load"]["violations"], "loss": o["peak"]["losses_kw"]} for o in fixes["ieee123"]["options"]]
     data = {"maps": maps, "validation": val, "fixes": opt, "assumptions": list(dict.fromkeys(loadflows["ieee123"]["assumptions"] + hosting["ieee123"]["assumptions"]))}
-    html = (ROOT / "src/fpa/templates/report.html").read_text().replace("/*DATA*/null", json.dumps(data, separators=(",", ":")).replace("</", "<\\/"))
+    html = fill("planning", (ROOT / "src/fpa/templates/report.html").read_text()).replace("/*DATA*/null", json.dumps(data, separators=(",", ":")).replace("</", "<\\/"))
     (ROOT / "docs/index.html").write_text(html)
     return "docs/index.html"

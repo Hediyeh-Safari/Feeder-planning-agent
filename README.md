@@ -2,7 +2,7 @@
 
 Distribution planning studies packaged as skills an AI agent can run. The language model only chooses which study to run and explains the result. **Every electrical number comes from an OpenDSS solution.**
 
-**[Open the interactive report](https://hediyeh-safari.github.io/Feeder-planning-agent/)**: both feeders, every bus. [Step 1](https://hediyeh-safari.github.io/Feeder-planning-agent/) covers voltage, line loading and DER limits. [Step 2](https://hediyeh-safari.github.io/Feeder-planning-agent/protection.html) covers fault currents and protection.
+**[Open the interactive report](https://hediyeh-safari.github.io/Feeder-planning-agent/)**: both feeders, every bus. [Step 1](https://hediyeh-safari.github.io/Feeder-planning-agent/) covers voltage, line loading and DER limits. [Step 2](https://hediyeh-safari.github.io/Feeder-planning-agent/protection.html) covers fault currents and protection. [Step 3](https://hediyeh-safari.github.io/Feeder-planning-agent/switching.html) plays the switching after a fault. Each report has a table that says which numbers are published, which are calculated here, and which are our own choice.
 
 ![IEEE 123-bus feeder: DER limit at each bus](reports/map_ieee123.png)
 
@@ -17,8 +17,8 @@ Each blue dot is one connection point. Darker means a larger DER fits there befo
 | Fix comparison | Which fix clears the violations at peak and at minimum load? | done |
 | Hosting capacity | How much DER fits at each bus, and what stops it? | done |
 | Short circuit and protection | What trips for a fault at any bus, and does a new DER upset it? | done |
-| Contingency and switching | | next |
-| Load and DER forecasting | | planned |
+| Contingency and switching | If a section fails, who gets power back, and by which switches? | done |
+| Load and DER forecasting | | next |
 | Ontario DER connection assessment | | planned |
 | Event reconstruction | | planned |
 
@@ -33,8 +33,10 @@ fpa fixes --network ieee123
 fpa hosting --network ieee123 --buses all
 fpa protection --network ieee123
 fpa der-protection --network ieee13 --buses 632 675
+fpa restore --network ieee123 --section S2 --load-mult 0.7
 fpa report          # writes reports/ and docs/index.html
 fpa report --study protection   # writes reports/protection.md and docs/protection.html
+fpa report --study switching    # writes reports/switching.md and docs/switching.html
 ```
 
 Each command prints JSON. The files in `skills/` tell an agent when to run each study, what to report, and when to stop. Claude Code finds them through `.claude/skills`.
@@ -63,6 +65,17 @@ The IEEE feeders have no published protection, so the relay, reclosers and fuses
 ![Fuse, recloser and relay curves](reports/coordination_ieee123.png)
 
 Full results: [protection report](reports/protection.md). Tables: faults on the [13-bus](reports/faults_ieee13.csv) and [123-bus](reports/faults_ieee123.csv) feeders, DER effect on the [13-bus](reports/der_protection_ieee13.csv) and [123-bus](reports/der_protection_ieee123.csv) feeders.
+
+## What the third study shows
+
+![Restoring power after a fault in section S2](reports/restoration_s2.gif)
+
+- **One tie restores most healthy load.** After a fault in section S2 at 70% load, closing SW7 brings back all 998 kW of healthy load behind the fault, with the lowest voltage at 0.955 pu.
+- **At full peak it just fails.** The first line section would reach 100.7% and bus 71 would fall to 0.936 pu, so only 320 of 1,425 kW can come back. The line rebuild from step 1 removes this limit.
+- **Protection must follow the switching.** From 80% load, the recloser at 18-135 carries more than its step 2 setting allows. The setting has to change before the tie closes.
+- **The 13-bus feeder has no way around.** It has one switch and no tie. A fault beyond the switch leaves 1,013 kW out. A fault anywhere else leaves all 3,466 kW out.
+
+Full results: [switching report](reports/switching.md) and [all cases](reports/restoration_ieee123.csv).
 
 ## On a real utility feeder, I would change
 

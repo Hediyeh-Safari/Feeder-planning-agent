@@ -35,3 +35,5 @@ protection:
   fuse_load_margin: 1.5        # ASSUMPTION: link rating >= 1.5 x peak lateral current
   max_clear_s: 2.0             # ASSUMPTION: every bolted fault should clear within this time
   der_reach_cut_pct: 10        # ASSUMPTION: flag if a DER cuts the current seen by an upstream device by more than this
+switching:
+  external_tie_amps: 300       # ASSUMPTION: what a tie to another feeder can supply. IEEE publishes nothing behind these ties
