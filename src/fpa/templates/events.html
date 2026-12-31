@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feeder Planning Agent: event reconstruction</title>
+<meta name="description" content="Rebuilds an outage from messy synthetic records: data checks, clock correction, timeline and fault location with OpenDSS.">
+<style>/*STYLE*/
+.seg{flex-wrap:wrap}.syn{display:inline-block;border:1.5px solid var(--limit);border-radius:8px;padding:6px 12px;font-weight:600;font-size:14px;margin:4px 0 10px}
+.plot svg{display:block;width:100%;height:auto}.plot text{font:13px system-ui,sans-serif;fill:var(--mut)}
+.play{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}
+.tl{list-style:none;margin:0;padding:0;font-size:14px;max-height:520px;overflow:auto}.tl li{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);margin:0}.tl b{font-variant-numeric:tabular-nums}.tl span{display:block;color:var(--mut);font-size:12.5px}
+.ok{font-weight:600}.no{color:var(--bad);font-weight:600}
+@media(max-width:820px){.play{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>What really happened in this outage?</h1>
+<p class="syn">All event records on this page are synthetic</p>
+<p>After an outage, the records disagree: clocks are wrong, rows are missing, meters are labelled badly. This tool cleans them, lines up the clocks, rebuilds the timeline, and uses OpenDSS to find where the fault was. The records were made with OpenDSS and damaged on purpose, so every answer can be checked.</p>
+<p><!--NAV--> <a href="https://github.com/Hediyeh-Safari/Feeder-planning-agent">Code and tests on GitHub</a></p>
+<div class="tiles" id="tiles"></div>
+</div></header>
+<main>
+<section>
+<h2>The outage, step by step</h2>
+<div class="bar"><div class="seg" id="net" role="group" aria-label="Feeder"></div><div class="seg" id="st" role="group" aria-label="Moment"></div></div>
+<div class="play"><div class="card map"><div id="map"></div><div class="key" id="mkey"></div></div>
+<div class="card"><h3>Rebuilt timeline</h3><ol class="tl" id="tl"></ol></div></div>
+</section>
+<section>
+<h2>Lining up the clocks</h2>
+<p id="ck"></p>
+<div class="bar"><div class="seg" id="clk" role="group" aria-label="Clock"></div></div>
+<div class="card plot"><div id="cur"></div><div class="key" id="ckey"></div></div>
+</section>
+<section><h2>What was wrong with the records</h2><div class="scroll card"><table id="iss"></table></div></section>
+<section><h2>Where is the fault?</h2><p id="fl"></p><div class="scroll card"><table id="cand"></table></div><p id="tm" style="margin-top:14px"></p></section>
+<section><h2>Did it get the story right?</h2><p>The true story is in a file that the reconstruction never opens. This table compares the two.</p><div class="scroll card"><table id="score"></table></div></section>
+<section><h2>A blind test</h2><p>The two outages above were used while building the tool. These 60 random faults on each feeder were not.</p><div class="scroll card"><table id="blind"></table></div>
+<p style="margin-top:14px">One measuring point cannot tell two branches of the same electrical length apart. So the tool gives the crew a short list, not one answer.</p>
+<h3 style="margin-top:26px">Finding meters with a wrong phase label</h3><div class="scroll card"><table id="lab"></table></div><p style="margin-top:14px">A questioned label is a reason for a field check, not a correction.</p></section>
+<!--SOURCES-->
+<section><h2>What to keep in mind</h2><div class="two">
+<div class="card"><h3>Limits</h3><ul><li>The records and the reconstruction use the same feeder model. Real line data has errors, so real results would be worse.</li><li>Two meters swapped inside the same outage area cannot be found from power-back times.</li><li>One fault per event, and it does not move or change type.</li><li>A switching step that moves no load is known only to the minute, from the operator's note.</li></ul></div>
+<div class="card"><h3>On a real utility feeder, I would change</h3><ul><li>Read the utility's own SCADA, relay and meter formats.</li><li>Use relay waveform files when they exist.</li><li>Add crew findings, weather and vegetation records.</li><li>Keep the original records untouched and log every correction.</li></ul></div></div></section>
+</main>
+<footer>Synthetic records on IEEE PES test feeders. No utility data.</footer>
+<script>
+const D=/*DATA*/null;
+const $=s=>document.querySelector(s),el=(t,a={},...x)=>{const e=document.createElement(t);for(const k in a)e.setAttribute(k,a[k]);e.append(...x.filter(v=>v!=null).map(v=>v instanceof Node?v:String(v)));return e},
+S=(t,a={},x)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e},f=n=>Math.round(n).toLocaleString('en-US');
+function seg(id,opts,get,set){const h=$(id);h.replaceChildren(...opts.map(([k,t])=>{const b=el('button',{type:'button','aria-pressed':k===get()},t);b.onclick=()=>{set(k);[...h.children].forEach((c,i)=>c.setAttribute('aria-pressed',opts[i][0]===k))};return b}))}
+const table=(id,h,rows)=>$(id).replaceChildren(el('tr',{},...h.map(x=>el('th',{},x))),...rows.map(r=>el('tr',{},...r.map(x=>x instanceof Node?el('td',{},x):el('td',{},x)))));
+const key=(id,it)=>$(id).replaceChildren(...it.map(([c,t,k])=>{const s=el('span');s.append(el('i',{class:k||'l',style:'background:'+c}),t);return s}));
+let net='ieee123',st=1,clk='fixed';const R=()=>D.runs[net];
+function map(){const g=D.g[net],B=g.b,r=R(),s0=g.states[st],live=new Set(s0.live),open=new Set(s0.open),xs=Object.values(B).map(p=>p[0]),ys=Object.values(B).map(p=>p[1]),W=1000,x0=Math.min(...xs),y1=Math.max(...ys),k=Math.min((W-100)/(Math.max(...xs)-x0),620/(y1-Math.min(...ys))),o=(W-(Math.max(...xs)-x0)*k)/2,H=(y1-Math.min(...ys))*k+100,X=p=>o+(p[0]-x0)*k,Y=p=>50+(y1-p[1])*k,s=S('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`${g.title}: ${s0.what}`,style:'width:100%;height:auto;display:block'});
+for(const[a,b,n,id]of g.l){const off=open.has(id);s.append(S('line',{x1:X(B[a]),y1:Y(B[a]),x2:X(B[b]),y2:Y(B[b]),stroke:!off&&live.has(a)&&live.has(b)?'var(--bar)':'var(--wire)','stroke-width':n===3?5:2.5,'stroke-linecap':'round',...(off?{'stroke-dasharray':'3 5'}:{})}))}
+for(const[a,b,n,id]of g.l)if(['sw4','sw5','sw7','671692','650632'].includes(id)){const x=(X(B[a])+X(B[b]))/2,y=(Y(B[a])+Y(B[b]))/2;s.append(S('rect',{x:x-8,y:y-8,width:16,height:16,rx:2,fill:open.has(id)?'var(--card)':'var(--ink)',stroke:'var(--ink)','stroke-width':2.5}))}
+const T=(x,y,t,w=600)=>s.append(S('text',{x:Math.max(70,Math.min(W-70,x)),y,'text-anchor':'middle','font-size':17,'font-weight':w,fill:'var(--ink)',stroke:'var(--card)','stroke-width':5,'paint-order':'stroke'},t));
+r.fault.candidates.forEach((c,i)=>{const p=B[c.bus];if(!p)return;s.append(S('circle',{cx:X(p),cy:Y(p),r:i?10:14,fill:i?'none':'var(--bad)',stroke:'var(--bad)','stroke-width':3}));T(X(p),Y(p)-20,'Bus '+c.bus)});
+const q=B[g.src];if(q){s.append(S('rect',{x:X(q)-10,y:Y(q)-10,width:20,height:20,fill:'var(--ink)'}));T(X(q)+(net==='ieee123'?0:80),Y(q)+(net==='ieee123'?34:6),'Substation')}$('#map').replaceChildren(s)}
+key('#mkey',[['var(--bar)','Has power'],['var(--wire)','No power'],['var(--bad)','Most likely fault place (filled), other places that fit (rings)','p'],['var(--ink)','Switch closed; open when hollow','s']]);
+function current(){const r=R(),t0=r.series.map(x=>Date.parse(x[0].replace(' ','T')+'Z')),trips=r.timeline.filter(x=>x.what==='Device trips').map(x=>Date.parse((clk==='fixed'?x.time:x.raw).replace(' ','T')+'Z')),all=r.timeline.filter(x=>x.what==='Device trips').flatMap(x=>[x.time,x.raw]).map(x=>Date.parse(x.replace(' ','T')+'Z')),lo=Math.min(...all)-12e3,hi=Math.max(...all)+12e3,P=r.series.map((x,i)=>[t0[i],Math.max(x[1],x[2],x[3])]).filter(p=>p[0]>=lo&&p[0]<=hi),top=Math.ceil(Math.max(...P.map(p=>p[1]))/500)*500,W=1000,H=320,L=64,X=t=>L+(t-lo)/(hi-lo)*(W-L-16),Y=v=>16+(top-v)*(H-56)/top,s=S('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Current at the substation with the device trips marked'});
+for(let v=0;v<=top;v+=500)s.append(S('line',{x1:L,x2:W-16,y1:Y(v),y2:Y(v),stroke:'var(--line)'}),S('text',{x:L-8,y:Y(v)+4,'text-anchor':'end'},f(v)+' A'));
+for(let t=Math.ceil(lo/2e4)*2e4;t<hi;t+=2e4)s.append(S('text',{x:X(t),y:H-10,'text-anchor':'middle'},new Date(t).toISOString().slice(11,19)));
+s.append(S('path',{d:P.map((p,i)=>(i?`H${X(p[0]).toFixed(1)}V`:`M${X(p[0]).toFixed(1)} `)+Y(p[1]).toFixed(1)).join(''),fill:'none',stroke:'var(--bar)','stroke-width':3}));
+for(const t of trips)s.append(S('line',{x1:X(t),x2:X(t),y1:Y(top),y2:Y(0),stroke:clk==='fixed'?'var(--ink)':'var(--limit)','stroke-width':2.5,...(clk==='fixed'?{}:{'stroke-dasharray':'7 5'})}));$('#cur').replaceChildren(s);
+key('#ckey',[['var(--bar)','Highest phase current at the substation'],[clk==='fixed'?'var(--ink)':'var(--limit)',clk==='fixed'?'Device trips, corrected':'Device trips, as recorded']])}
+seg('#clk',[['raw','As recorded'],['fixed','Corrected']],()=>clk,k=>{clk=k;current()});
+function draw(){const r=R(),g=D.g[net],c=r.score;st=1;seg('#st',g.states.map((x,i)=>[i,x.what]),()=>st,k=>{st=k;map()});map();
+$('#tl').replaceChildren(...r.timeline.map(x=>el('li',{},el('b',{},x.time.slice(11)),el('div',{},x.what,el('span',{},`Recorded ${x.raw.slice(11)}, ${x.from}`)))));
+$('#ck').textContent=`The log of the ${D.names[r.device]} was ${Math.abs(r.clock.offset_s)} seconds ${r.clock.offset_s<0?'behind':'ahead'}, give or take ${r.clock.plus_minus_s} s. The tool slides its trips and closings over the current steps seen by the substation until they fit.`;current();
+table('#iss',['Check','Count','What was done','Why it matters'],r.issues.map(x=>[x.check,x.count+(x.unit?' '+x.unit:''),x.action,x.effect]));
+const q=r.fault;$('#fl').textContent=`The currents show a ${q.type==='LG'?'phase-to-ground':q.type==='LL'?'phase-to-phase':q.type} fault on phase ${q.phases}. OpenDSS tried a fault at ${q.tried} buses, with many resistances. ${q.candidates.length===1?'One place fits.':q.candidates.length+' places fit.'}`;
+table('#cand',['Bus','Fault resistance','Mismatch with the measurement'],q.candidates.map(x=>[x.bus,x.ohm+' ohm',x.misfit_pct+'%']));
+const t=r.timing;$('#tm').textContent=`The device took ${t.measured_s.toFixed(2)} s to trip. The model says ${t.model_s.toFixed(2)} s. `+(t.agrees?'They agree.':`A ${t.unit} time dial of ${t.dial_that_fits} fits, not the ${t.model_dial} in the model, so the setting in the field needs a check.`);
+table('#score',['Item','True story','Found',''],c.rows.map(x=>{const same=x.planted===x.found,near=typeof x.planted==='number'&&Math.abs(x.planted-x.found)<.5;return[x.item,x.planted,x.found,el('span',{class:same||near?'ok':'no'},same?'✓ Same':near?'✓ Close':'✕ Different')]}))}
+seg('#net',[['ieee13','13-bus'],['ieee123','123-bus']],()=>net,k=>{net=k;draw()});draw();
+const a=D.blind.ieee13,b=D.blind.ieee123,row=(t,k,u='')=>[t,f(a[k])+u,f(b[k])+u];
+table('#blind',['','13-bus','123-bus'],[row('Buses the device protects','places'),row('Fault type and phase right','type_right_pct','%'),row('First bus on the list is the right one','first_choice_right_pct','%'),row('Right bus is on the list','on_list_pct','%'),row('Typical length of the list','median_list',' buses'),row('Distance of the first bus, 9 of 10 faults within','p90_miss_ft',' ft')]);
+table('#lab',['','Wrong labels planted','Found','Good labels questioned'],['ieee13','ieee123'].map(n=>{const x=D.labels[n];return[D.g[n].title,x.planted,x.found,`${x.false_alarms} of ${x.good_labels_checked}`]}));
+const m=D.runs.ieee123;[[Math.abs(m.clock.offset_s)+' s','clock error found and corrected on the 123-bus feeder'],[m.issues.length,'kinds of problem found in those records'],[f(b.on_list_pct)+'%','of 60 blind faults had the right bus on the list'],[f(b.first_choice_right_pct)+'%','had it in first place, on the 123-bus feeder']].forEach(([x,t])=>$('#tiles').append(el('div',{class:'card'},el('b',{},x),el('span',{},t))));
+</script>
+</body>
+</html>

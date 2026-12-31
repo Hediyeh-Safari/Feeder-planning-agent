@@ -65,6 +65,18 @@ STEPS = {
         (O, "4% limit when the whole site trips", "Stricter than the Hydro One rule, which covers the largest unit connecting"),
         (O, "12.5 kA equipment rating, 10% cut in fault current", "Project assumptions from step 2"),
     ],
+    "events": [
+        NETWORK,
+        (P, "Relay curve", "IEEE C37.112 very inverse equation, as in step 2"),
+        (C, "Currents, voltages and power in the records", "OpenDSS, then noise and mistakes were added"),
+        (C, "Clock error, timeline, fault place and trip time check", "From the record files only, by fpa event"),
+        (C, "Blind test results", "60 random faults on each feeder, and 8 random days of meter data"),
+        (O, "Both outages and all records", "Synthetic. Made for this project, with fixed random seeds"),
+        (O, "The mistakes planted in the records", "Typical record problems, chosen by us and listed in truth.json"),
+        (O, "Reclosing after 5 and 15 seconds", "Assumption. IEEE publishes no reclosing data for these feeders"),
+        (O, "Noise: 1% and 0.5 degree on fault phasors, up to 20% on each load", "Assumption"),
+        (O, "When a place stays on the list", "Mismatch up to 1.5 times the best one, plus 1%"),
+    ],
 }
 
 

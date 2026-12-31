@@ -2,7 +2,7 @@
 
 Distribution planning studies packaged as skills an AI agent can run. The language model only chooses which study to run and explains the result. **Every electrical number comes from an OpenDSS solution.**
 
-**[Open the interactive report](https://hediyeh-safari.github.io/Feeder-planning-agent/)**: both feeders, every bus. [Step 1](https://hediyeh-safari.github.io/Feeder-planning-agent/) covers voltage, line loading and DER limits. [Step 2](https://hediyeh-safari.github.io/Feeder-planning-agent/protection.html) covers fault currents and protection. [Step 3](https://hediyeh-safari.github.io/Feeder-planning-agent/switching.html) plays the switching after a fault. [Step 4](https://hediyeh-safari.github.io/Feeder-planning-agent/forecast.html) forecasts real Ontario load and adds solar for a full year. [Step 5](https://hediyeh-safari.github.io/Feeder-planning-agent/cia.html) checks sample connection requests against Ontario rules. Each report has a table that says which numbers are published, which are calculated here, and which are our own choice.
+**[Open the interactive report](https://hediyeh-safari.github.io/Feeder-planning-agent/)**: both feeders, every bus. [Step 1](https://hediyeh-safari.github.io/Feeder-planning-agent/) covers voltage, line loading and DER limits. [Step 2](https://hediyeh-safari.github.io/Feeder-planning-agent/protection.html) covers fault currents and protection. [Step 3](https://hediyeh-safari.github.io/Feeder-planning-agent/switching.html) plays the switching after a fault. [Step 4](https://hediyeh-safari.github.io/Feeder-planning-agent/forecast.html) forecasts real Ontario load and adds solar for a full year. [Step 5](https://hediyeh-safari.github.io/Feeder-planning-agent/cia.html) checks sample connection requests against Ontario rules. [Step 6](https://hediyeh-safari.github.io/Feeder-planning-agent/events.html) rebuilds an outage from messy synthetic records. Each report has a table that says which numbers are published, which are calculated here, and which are our own choice.
 
 ![IEEE 123-bus feeder: DER limit at each bus](reports/map_ieee123.png)
 
@@ -20,7 +20,7 @@ Each blue dot is one connection point. Darker means a larger DER fits there befo
 | Contingency and switching | If a section fails, who gets power back, and by which switches? | done |
 | Load and solar forecast | What will tomorrow's load be, and how often is a limit reached in a year? | done |
 | Ontario DER connection assessment | Can this solar or battery site connect, and which rule says so? | done |
-| Event reconstruction | | planned |
+| Event reconstruction | What happened in an outage, where was the fault, and which records are wrong? (synthetic records) | done |
 
 ## Run it
 
@@ -41,6 +41,8 @@ pip install -e ".[forecast]"
 fpa report --study forecast     # downloads public load and weather data, writes reports/forecast.md and docs/forecast.html
 fpa cia examples/applications/001-solar-2500.yaml --draft
 fpa report --study cia          # writes reports/cia.md, one draft per application, and docs/cia.html
+fpa event --network ieee123
+fpa report --study events       # writes reports/events.md and docs/events.html
 ```
 
 Each command prints JSON. The files in `skills/` tell an agent when to run each study, what to report, and when to stop. Claude Code finds them through `.claude/skills`.
@@ -111,6 +113,20 @@ A solar or battery site in Ontario needs a connection impact assessment. The too
 
 The tool never approves a site. Each draft ends with a list for the engineer. Full results: [assessment report](reports/cia.md), [sample draft](reports/cia/DEMO-001.md). Rules: [`config/ontario_rules.yaml`](config/ontario_rules.yaml).
 
+## What the sixth study shows
+
+**The event records are synthetic.** OpenDSS made two outages, one on each feeder, and mistakes were planted in the records on purpose. The tool rebuilds each outage without seeing the true story.
+
+![Clock correction and outage on the 123-bus feeder](reports/event_ieee123.png)
+
+- **The clock was wrong.** The recloser log was 43.8 s behind the substation, give or take 0.4 s. The planted error was 43.6 s.
+- **The fault was found.** The tool listed bus 87 first and bus 80 second. The fault was at bus 87.
+- **The model did not match the field.** The recloser tripped in 0.96 s, not 0.66 s. A time dial of 1.3 fits, not the 0.9 in the model, and 1.3 was planted.
+- **It is not perfect.** It questioned one good phase label on the 123-bus feeder and missed one wrong label on the 13-bus feeder.
+- **In a blind test of 60 random faults on each feeder,** the right bus was always on the list. It came first in 87% of cases on the 13-bus feeder and 52% on the 123-bus feeder, where parallel branches look alike.
+
+Full results: [event report](reports/events.md), [blind test table](reports/blind_test.csv).
+
 ## On a real utility feeder, I would change
 
 - Take minimum load from the feeder's own meters, because it sets the reverse-flow limit.
@@ -120,7 +136,7 @@ The tool never approves a site. Each draft ends with a list for the engineer. Fu
 
 ## Limits
 
-- The feeders are public IEEE test systems, not utility data.
+- The feeders are public IEEE test systems, not utility data. The event records and the connection requests are made up.
 - Steps 1 to 3 assume a minimum load of 35% of peak. Step 4 finds 22% in real data and shows what changes.
 - Criteria are in [`config/criteria.yaml`](config/criteria.yaml), each with its source or marked as an assumption.
 - Results are for screening and need review by a qualified engineer.

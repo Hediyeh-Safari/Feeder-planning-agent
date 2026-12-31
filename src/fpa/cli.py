@@ -5,6 +5,7 @@ import argparse
 import json
 import sys
 
+from .config import ROOT
 from .engine import NETWORKS, StudyError
 from .studies.contingency import n1_scan, plan_restoration, planned_transfer, switch_13
 from .studies.faults import fault_table, validate_faults
@@ -71,11 +72,24 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("application", help="YAML file, see examples/applications")
     s.add_argument("--draft", action="store_true", help="print the draft document instead of JSON")
     s.set_defaults(fn=cia)
+    def event(a):
+        from pathlib import Path
+
+        from .events.rebuild import rebuild
+        out = rebuild(a.network, Path(a.folder))
+        del out["series"]
+        return out
+
+    study("event", "rebuild an outage from its records (the sample records are synthetic)", event, folder=dict(default=str(ROOT / "data/events"), help="folder with one subfolder of records per network"))
     r = sub.add_parser("report", help="run a study end to end and write its report and page")
-    r.add_argument("--study", default="planning", choices=["planning", "protection", "switching", "forecast", "cia"])
+    r.add_argument("--study", default="planning", choices=["planning", "protection", "switching", "forecast", "cia", "events"])
     r.set_defaults(fn=None)
     a = p.parse_args(argv)
     if a.cmd == "report":
+        if a.study == "events":
+            from .event_report import event_report
+            print(event_report())
+            return 0
         if a.study == "cia":
             from .cia_report import cia_report
             print(cia_report())

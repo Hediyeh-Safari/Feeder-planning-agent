@@ -1,0 +1,70 @@
+{
+ "note": "SYNTHETIC. The true story behind the records in this folder. rebuild.py does not read this file.",
+ "network": "ieee123",
+ "load_mult": 0.7,
+ "device": "sw4",
+ "fault": {
+  "bus": "87",
+  "type": "LG",
+  "phases": "B",
+  "ohm": 1.0
+ },
+ "clearing_s": 0.96,
+ "clock_offset_s": -43.6,
+ "timeline": [
+  {
+   "time": "2026-07-14 17:22:08.350",
+   "what": "fault starts"
+  },
+  {
+   "time": "2026-07-14 17:22:09.309",
+   "what": "trip 1"
+  },
+  {
+   "time": "2026-07-14 17:22:14.309",
+   "what": "reclose 1"
+  },
+  {
+   "time": "2026-07-14 17:22:15.269",
+   "what": "trip 2"
+  },
+  {
+   "time": "2026-07-14 17:22:30.269",
+   "what": "reclose 2"
+  },
+  {
+   "time": "2026-07-14 17:22:31.229",
+   "what": "trip 3"
+  },
+  {
+   "time": "2026-07-14 17:22:31.229",
+   "what": "lockout"
+  },
+  {
+   "time": "2026-07-14 17:46:20.000",
+   "what": "Open SW5"
+  },
+  {
+   "time": "2026-07-14 17:51:35.000",
+   "what": "Close tie SW7"
+  }
+ ],
+ "lost_kw": 997.5,
+ "lost_kw_after_switching": 773.5,
+ "planted": {
+  "duplicate_rows": 12,
+  "missing_seconds": 25,
+  "stuck_voltage_seconds": 90,
+  "kA_instead_of_A": 1,
+  "meters_silent": 6,
+  "wrong_phase_label": {
+   "s86b": "B",
+   "s94a": "A"
+  },
+  "wrong_bus": {
+   "s102c": "102",
+   "s76a": "76"
+  },
+  "field_ground_dial": 1.3
+ }
+}
