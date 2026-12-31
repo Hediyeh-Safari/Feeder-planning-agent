@@ -50,7 +50,8 @@ def _limit(ax, x, text):
 
 def _hosting_fig(h):
     rows = [r for r in h["rows"] if h["network"] == "ieee13" or r["bus"] in BUSES_123]
-    fig, ax = _axes(f"DER hosting capacity at {"every" if h["network"] == "ieee13" else "selected"} bus{"" if h["network"] == "ieee13" else "es"}, {TITLE[h['network']]}, reverse flow allowed", 1.4 + 0.35 * len(rows))
+    which = "every bus" if h["network"] == "ieee13" else "selected buses"
+    fig, ax = _axes(f"DER hosting capacity at {which}, {TITLE[h['network']]}, reverse flow allowed", 1.4 + 0.35 * len(rows))
     vals = [r["hosting_if_reverse_flow_allowed_kw"] for r in rows]
     why = []
     for r in rows:

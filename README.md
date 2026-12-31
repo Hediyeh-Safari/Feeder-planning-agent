@@ -2,7 +2,7 @@
 
 Distribution planning studies packaged as skills an AI agent can run. The language model only chooses which study to run and explains the result. **Every electrical number comes from an OpenDSS solution.**
 
-**[Open the interactive report](https://hediyeh-safari.github.io/Feeder-planning-agent/)**: both feeders, every bus. [Step 1](https://hediyeh-safari.github.io/Feeder-planning-agent/) covers voltage, line loading and DER limits. [Step 2](https://hediyeh-safari.github.io/Feeder-planning-agent/protection.html) covers fault currents and protection. [Step 3](https://hediyeh-safari.github.io/Feeder-planning-agent/switching.html) plays the switching after a fault. Each report has a table that says which numbers are published, which are calculated here, and which are our own choice.
+**[Open the interactive report](https://hediyeh-safari.github.io/Feeder-planning-agent/)**: both feeders, every bus. [Step 1](https://hediyeh-safari.github.io/Feeder-planning-agent/) covers voltage, line loading and DER limits. [Step 2](https://hediyeh-safari.github.io/Feeder-planning-agent/protection.html) covers fault currents and protection. [Step 3](https://hediyeh-safari.github.io/Feeder-planning-agent/switching.html) plays the switching after a fault. [Step 4](https://hediyeh-safari.github.io/Feeder-planning-agent/forecast.html) forecasts real Ontario load and adds solar for a full year. Each report has a table that says which numbers are published, which are calculated here, and which are our own choice.
 
 ![IEEE 123-bus feeder: DER limit at each bus](reports/map_ieee123.png)
 
@@ -18,7 +18,7 @@ Each blue dot is one connection point. Darker means a larger DER fits there befo
 | Hosting capacity | How much DER fits at each bus, and what stops it? | done |
 | Short circuit and protection | What trips for a fault at any bus, and does a new DER upset it? | done |
 | Contingency and switching | If a section fails, who gets power back, and by which switches? | done |
-| Load and DER forecasting | | next |
+| Load and solar forecast | What will tomorrow's load be, and how often is a limit reached in a year? | done |
 | Ontario DER connection assessment | | planned |
 | Event reconstruction | | planned |
 
@@ -37,6 +37,8 @@ fpa restore --network ieee123 --section S2 --load-mult 0.7
 fpa report          # writes reports/ and docs/index.html
 fpa report --study protection   # writes reports/protection.md and docs/protection.html
 fpa report --study switching    # writes reports/switching.md and docs/switching.html
+pip install -e ".[forecast]"
+fpa report --study forecast     # downloads public load and weather data, writes reports/forecast.md and docs/forecast.html
 ```
 
 Each command prints JSON. The files in `skills/` tell an agent when to run each study, what to report, and when to stop. Claude Code finds them through `.claude/skills`.
@@ -77,9 +79,24 @@ Full results: [protection report](reports/protection.md). Tables: faults on the 
 
 Full results: [switching report](reports/switching.md) and [all cases](reports/restoration_ieee123.csv).
 
+## What the fourth study shows
+
+![Day-ahead forecast in the peak week](reports/forecast_peak_week.png)
+
+The load is real: hourly data from one postal area next to Toronto Pearson airport, published by the Ontario system operator (IESO). It is scaled to the IEEE feeders, which come with no yearly data.
+
+- **The forecast beats a simple guess.** Over 12 months the model had never seen, its average error is 3.3%, against 7.2% for repeating yesterday. This assumes a perfect weather forecast. With no weather forecast at all it is 6.2%.
+- **It is too low in heat waves.** At the yearly peak it missed by 9.6%. Planning on the upper edge of its range catches 57 of the 63 overload hours.
+- **The 35% minimum load in step 1 was too high.** The real figure is 22%, at night. A generator that runs at any hour can be about 0.8 MW before power flows back, not 1.2 MW. For solar alone the limit is about 1.3 MW.
+- **The step 3 restoration plan works 98.3% of the year** as set today, and 99.6% with a higher recloser setting.
+
+![Average May day with 0 to 4 MW of solar](reports/duck_curve.png)
+
+Full results: [forecast report](reports/forecast.md).
+
 ## On a real utility feeder, I would change
 
-- Replace the 35% minimum load with metered data, because it sets the reverse-flow limit.
+- Take minimum load from the feeder's own meters, because it sets the reverse-flow limit.
 - Use the utility's own voltage, rating and contingency criteria.
 - Add existing and queued DER, which use up capacity.
 - Use the utility's own devices, settings and manufacturer curves.
@@ -87,7 +104,7 @@ Full results: [switching report](reports/switching.md) and [all cases](reports/r
 ## Limits
 
 - The feeders are public IEEE test systems, not utility data.
-- Minimum load is assumed to be 35% of peak until the forecasting study replaces it.
+- Steps 1 to 3 assume a minimum load of 35% of peak. Step 4 finds 22% in real data and shows what changes.
 - Criteria are in [`config/criteria.yaml`](config/criteria.yaml), each with its source or marked as an assumption.
 - Results are for screening and need review by a qualified engineer.
 

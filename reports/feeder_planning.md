@@ -115,7 +115,7 @@ All 128 medium-voltage connection points: 68 three-phase, 4 two-phase, 56 single
 | Published | Voltage band 0.94 to 1.06 pu, 4% voltage step, 2% unbalance | Hydro One DER Technical Interconnection Requirements, March 2026 |
 | Published | Line and cable ratings | Conductor tables in the IEEE documents |
 | Calculated | Every voltage, loading, loss and DER limit | OpenDSS, by fpa loadflow, fpa fixes and fpa hosting |
-| Our choice | Minimum load is 35% of peak | No metered data comes with these feeders |
+| Our choice | Minimum load is 35% of peak | No metered data comes with these feeders. Step 4 checks this against real Ontario load and finds 22% |
 | Our choice | Which fixes to compare, and their sizes | Typical options, tested by solving the feeder again |
 
 ## 5. Assumptions

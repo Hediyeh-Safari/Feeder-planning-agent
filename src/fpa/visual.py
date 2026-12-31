@@ -26,7 +26,8 @@ SOURCE = {"ieee13": "650", "ieee123": "150"}
 
 
 PAGES = [("planning", "index.html", "1. Load flow and DER capacity"), ("protection", "protection.html", "2. Short circuit and protection"),
-         ("switching", "switching.html", "3. Switching and restoration")]
+         ("switching", "switching.html", "3. Switching and restoration"),
+         ("forecast", "forecast.html", "4. Load and solar forecast")]
 
 
 def fill(step: str, html: str) -> str:

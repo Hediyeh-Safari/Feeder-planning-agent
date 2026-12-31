@@ -53,11 +53,20 @@ def main(argv: list[str] | None = None) -> int:
     study("restore", "isolate a faulted section and restore the rest", restore, section=dict(default=None, help="S1 to S5; default is all"),
           load_mult=load, external_ties=dict(action="store_true", help="allow ties to other feeders (assumed capacity)"))
     study("transfer", "move load to another path without an outage (123-bus)", lambda a: planned_transfer(a.load_mult), load_mult=load)
+    def forecast(a):
+        from .studies.forecast import forecast_study  # needs the optional forecast packages
+        return forecast_study()[0]
+
+    sub.add_parser("forecast", help="day-ahead load and solar forecast, and a year on both feeders (downloads public data)").set_defaults(fn=forecast)
     r = sub.add_parser("report", help="run a study end to end and write its report and page")
-    r.add_argument("--study", default="planning", choices=["planning", "protection", "switching"])
+    r.add_argument("--study", default="planning", choices=["planning", "protection", "switching", "forecast"])
     r.set_defaults(fn=None)
     a = p.parse_args(argv)
     if a.cmd == "report":
+        if a.study == "forecast":
+            from .forecast_report import forecast_report
+            print(forecast_report())
+            return 0
         if a.study == "switching":
             from .switching_report import switching_report
             print(switching_report())

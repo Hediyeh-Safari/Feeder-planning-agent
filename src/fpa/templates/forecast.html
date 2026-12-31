@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feeder Planning Agent: load and solar forecast</title>
+<meta name="description" content="Day-ahead load forecast on real Ontario data, and a full year with solar on the IEEE 13-bus and 123-bus feeders in OpenDSS.">
+<style>/*STYLE*/
+.seg{flex-wrap:wrap}.plot{position:relative}.plot svg{display:block;width:100%;height:auto}.plot text{font:13px system-ui,sans-serif;fill:var(--mut)}
+.pop{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:9px;box-shadow:0 6px 24px rgba(0,0,0,.16);padding:8px 12px;font-size:13px;display:none;z-index:3;white-space:nowrap}
+.now{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:4px 0 14px}.now b{display:block;font-size:22px;line-height:1.2}.now span{font-size:13px;color:var(--mut)}
+.hb{display:grid;grid-template-columns:minmax(120px,220px) 1fr;gap:10px 16px;align-items:center;font-size:14px}.hb i{display:block;height:22px;background:var(--bar);border-radius:0 4px 4px 0}.hb div{display:flex;gap:8px;align-items:center}
+input[type=range]{width:min(320px,100%);accent-color:var(--accent)}
+@media(max-width:820px){.now{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>What will tomorrow's load be, and what does solar change?</h1>
+<p>A day-ahead forecast tested on real Ontario load, then a full year on two public IEEE test feeders. OpenDSS solves all 8,760 hours for each amount of solar.</p>
+<p><!--NAV--> <a href="https://github.com/Hediyeh-Safari/Feeder-planning-agent">Code and tests on GitHub</a></p>
+<div class="tiles" id="tiles"></div>
+</div></header>
+<main>
+<section>
+<h2>The forecast against what happened</h2>
+<p>Each month is forecast by a model that has seen only earlier data. The last 12 months were kept out of training.</p>
+<div class="bar"><div class="seg" id="wk" role="group" aria-label="Week"></div></div>
+<div class="card plot"><div id="week"></div><div class="key" id="wkey"></div><div class="pop"></div></div>
+<p class="mut" style="margin-top:12px" id="wnote"></p>
+</section>
+<section>
+<h2>Is it better than a simple guess?</h2>
+<p>Average error over the test year. Lower is better.</p>
+<div class="card hb" id="err"></div>
+<p style="margin-top:14px">The main model uses the weather that really happened, as if the weather forecast were perfect. The one without a weather forecast uses yesterday's weather. A real forecast should land between the two.</p>
+<h3 style="margin-top:28px">Does it warn about an overload on the 123-bus feeder?</h3>
+<div class="scroll card"><table id="warn"></table></div>
+<p style="margin-top:14px" id="warnnote"></p>
+</section>
+<section>
+<h2>Add solar and watch the feeder change</h2>
+<p>Power drawn from the substation on an average day. Below zero, the feeder sends power back.</p>
+<div class="bar"><div class="seg" id="net" role="group" aria-label="Feeder"></div><label>Solar <input type="range" id="pv" min="0" max="4" step="1" value="2"> <b id="pvt"></b></label><label>Month <input type="range" id="mo" min="0" max="11" step="1" value="4"> <b id="mot"></b></label></div>
+<div class="card plot"><div class="now" id="now"></div><div id="duck"></div><div class="key" id="dkey"></div><div class="pop"></div></div>
+<p class="mut" style="margin-top:12px" id="dnote"></p>
+</section>
+<section>
+<h2>What this corrects in steps 1 and 3</h2>
+<p>Step 1 assumed that the lowest load is 35% of the peak. Real data gives a better number.</p>
+<div class="scroll card"><table id="fb"></table></div>
+</section>
+<section>
+<h2>How high could the peak be in another year?</h2>
+<p id="pknote"></p>
+<div class="card plot"><div id="peak"></div><div class="pop"></div></div>
+<p class="mut" style="margin-top:12px" id="pkcheck"></p>
+</section>
+<!--SOURCES-->
+<section>
+<h2>What to keep in mind</h2>
+<div class="two">
+<div class="card"><h3>Assumptions</h3><ul id="ass"></ul></div>
+<div class="card"><h3>On a real utility feeder, I would change</h3><ul>
+<li>Use the feeder's own SCADA and smart meter data, by phase.</li>
+<li>Use the archived weather forecast for each day, not the weather that happened.</li>
+<li>Give homes, shops and large customers their own load shapes.</li>
+<li>Use metered PV output and the installed PV list.</li>
+<li>Add electric vehicles, heat pumps and new connections to long-term growth.</li></ul></div>
+</div>
+</section>
+</main>
+<footer>Load data: Independent Electricity System Operator, public report, scaled. Weather: NASA POWER. Feeders: IEEE PES test feeders, not utility data. For screening only.</footer>
+<script>
+const D=/*DATA*/null,O=D.o;
+const $=s=>document.querySelector(s),el=(t,a={},x)=>{const e=document.createElement(t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e},
+S=(t,a={},x)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e},f=n=>Math.round(n).toLocaleString('en-US'),cap=s=>s[0].toUpperCase()+s.slice(1);
+const HR=h=>h===0?'midnight':h===12?'noon':h<12?h+' am':h-12+' pm';
+function seg(id,opts,get,set){const h=$(id);h.replaceChildren(...opts.map(([k,t])=>{const b=el('button',{type:'button','aria-pressed':k===get()},t);b.onclick=()=>{set(k);[...h.children].forEach((c,i)=>c.setAttribute('aria-pressed',opts[i][0]===k))};return b}))}
+function key(id,items){$(id).replaceChildren(...items.map(([c,t,o])=>{const s=el('span');s.append(el('i',{class:'l',style:`background:${c};opacity:${o||1}`}),t);return s}))}
+function table(id,head,rows){const T=$(id),h=el('tr');head.forEach((t,i)=>h.append(el('th',i?{class:'n'}:{},t)));T.replaceChildren(h,...rows.map(r=>{const q=el('tr');r.forEach((t,i)=>q.append(el('td',i?{class:'n'}:{},t)));return q}))}
+// line chart: series share one x index; tip(i) gives the hover lines
+function chart(host,{n,lo,hi,step,unit,series,band,ticks,tip,zero}){const W=1000,H=360,L=58,R=12,T=14,B=30,X=i=>L+i*(W-L-R)/(n-1),Y=v=>T+(hi-v)*(H-T-B)/(hi-lo),s=S('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Line chart'});
+for(let v=lo;v<=hi+1e-9;v+=step){s.append(S('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:'var(--line)'}),S('text',{x:L-8,y:Y(v)+4,'text-anchor':'end'},(+v.toFixed(2))+unit))}
+if(zero&&lo<0)s.append(S('line',{x1:L,x2:W-R,y1:Y(0),y2:Y(0),stroke:'var(--limit)','stroke-width':2}));
+for(const[i,t]of ticks)s.append(S('text',{x:X(i),y:H-8,'text-anchor':i===0?'start':'middle'},t));
+const path=a=>a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');
+if(band)s.append(S('path',{d:path(band[1])+[...band[0]].map((v,i)=>[v,i]).reverse().map(([v,i])=>'L'+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')+'Z',fill:'var(--r0)',opacity:.3}));
+for(const q of series)s.append(S('path',{d:path(q.v),fill:'none',stroke:q.c,'stroke-width':q.w||2.5,'stroke-linejoin':'round',...(q.d?{'stroke-dasharray':q.d}:{})}));
+const cur=S('line',{y1:T,y2:H-B,stroke:'var(--mut)',visibility:'hidden'});s.append(cur);const box=host.parentElement,pop=box.querySelector('.pop');
+s.onpointermove=e=>{const r=s.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round(((e.clientX-r.left)/r.width*W-L)/(W-L-R)*(n-1))));cur.setAttribute('x1',X(i));cur.setAttribute('x2',X(i));cur.setAttribute('visibility','visible');pop.replaceChildren(...tip(i).map((t,k)=>el('div',k?{}:{style:'font-weight:600'},t)));pop.style.display='block';const b=box.getBoundingClientRect(),x=e.clientX-b.left;pop.style.left=Math.max(4,Math.min(x+14,b.width-pop.offsetWidth-6))+'px';pop.style.top=(e.clientY-b.top+14)+'px'};
+s.onpointerleave=()=>{pop.style.display='none';cur.setAttribute('visibility','hidden')};host.replaceChildren(s)}
+let wk='Hottest week',net='ieee123';
+function week(){const w=D.weeks[wk],d0=new Date(w.start+'T00:00:00Z'),day=i=>new Date(+d0+i*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+chart($('#week'),{n:168,lo:0,hi:120,step:20,unit:'%',band:[w.lo,w.hi],series:[{v:w.base,c:'var(--wire)',w:2,d:'4 4'},{v:w.actual,c:'var(--ink)'},{v:w.model,c:'var(--bar)'}],ticks:[0,1,2,3,4,5,6].map(i=>[i*24,day(i)]),
+tip:i=>[`${day(Math.floor(i/24))}, ${HR(i%24)}`,`Actual ${w.actual[i]}%`,`Forecast ${w.model[i]}%`,`Range ${w.lo[i]}% to ${w.hi[i]}%`,`Same hour yesterday ${w.base[i]}%`]})}
+seg('#wk',Object.keys(D.weeks).map(k=>[k,k]),()=>wk,k=>{wk=k;week()});week();
+key('#wkey',[['var(--ink)','Actual'],['var(--bar)','Forecast made the day before'],['var(--r0)','Range, P10 to P90',.5],['var(--wire)','Same hour yesterday']]);
+const F=O.load_forecast;$('#wnote').textContent=`Percent of the yearly peak, Eastern Standard Time. At the yearly peak hour the forecast was ${Math.abs(F.forecast_at_peak_error_pct)}% too low, so do not rely on the middle line alone in a heat wave. The range should hold 80% of hours; it holds ${F.p10_p90_coverage_pct}%.`;
+(()=>{const s=F.scores,m=Math.max(...Object.values(s).map(x=>x.mape_pct));for(const k in s){const d=el('div');d.append(el('i',{style:`width:${75*s[k].mape_pct/m}%`}),el('span',{},s[k].mape_pct.toFixed(1)+'%'));$('#err').append(el('span',{},cap(k)),d)}})();
+table('#warn',['Forecast used','Overload hours','Warned the day before','Missed','False alarms'],Object.entries(O.overload_warning).map(([k,v])=>[cap(k),v.overload_hours,v.warned_in_advance,v.missed,v.false_alarms]));
+const up=O.overload_warning['upper band (P90)'];$('#warnnote').textContent=`Planning on the upper edge of the range catches ${up.warned_in_advance} of ${up.overload_hours} overload hours, at the cost of ${up.false_alarms} false alarms.`;
+function duck(){const i=+$('#pv').value,m=+$('#mo').value,kw=D.pv[i],a=D.duck[`${net}|0`][m].map(x=>x/1000),b=D.duck[`${net}|${kw}`][m].map(x=>x/1000),r=O.feeder[net].pv[i];$('#pvt').textContent=kw/1000+' MW';$('#mot').textContent=D.months[m];
+chart($('#duck'),{n:24,lo:-2,hi:3,step:1,unit:' MW',zero:true,series:[{v:a,c:'var(--wire)'},{v:b,c:'var(--bar)',w:3.5}],ticks:[0,6,12,18].map(h=>[h,HR(h)]),tip:h=>[`${D.months[m]}, ${HR(h)}`,`No solar ${a[h].toFixed(2)} MW`,`With ${kw/1000} MW solar ${b[h].toFixed(2)} MW`]});
+$('#now').replaceChildren(...[[f(r.hours_reverse),'hours a year with reverse flow'],[f(r.hours_over_rating),'hours a year over a rating'],[f(r.lowest_kw)+' kW','lowest flow from the substation'],[r.losses_mwh+' MWh','losses in the year']].map(([x,t])=>{const d=el('div');d.append(el('b',{},x),el('span',{},t));return d}));
+$('#dnote').textContent=(net==='ieee123'?'The rating that is exceeded is the first line section.':'The rating that is exceeded is the 500 kVA transformer to bus 634.')+' Solar cuts the overload hours but does not remove them, because some come after the sun is low.'}
+seg('#net',[['ieee13','13-bus'],['ieee123','123-bus']],()=>net,k=>{net=k;duck()});$('#pv').oninput=$('#mo').oninput=duck;key('#dkey',[['var(--wire)','No solar'],['var(--bar)','With solar'],['var(--limit)','Zero: below this line, power flows back']]);duck();
+const A=O.feeder.ieee13,B=O.feeder.ieee123,M=O.minimum_load,R=O.restoration,p=x=>Math.round(100*x)+'%';
+table('#fb',['','Before','Now'],[['Lowest load, share of peak','35%, assumed',`${p(M.any_hour)} at night, ${p(M.pv_above_half)} in strong sun`],['DER that can run at any hour without reverse flow, 13-bus',f(A.no_reverse_kw_assumed_35pct)+' kW',f(A.no_reverse_kw_measured_minimum)+' kW'],['Same, 123-bus',f(B.no_reverse_kw_assumed_35pct)+' kW',f(B.no_reverse_kw_measured_minimum)+' kW'],['Solar only, no reverse flow in the test year','not studied',`${f(A.pv_kw_never_reverse)} kW and ${f(B.pv_kw_never_reverse)} kW`],['Hours when the S2 restoration plan works, as set today','not known',R.hours_pct_as_set+'%'],['Same, with a higher recloser setting','not known',R.hours_pct_with_higher_setting+'%']]);
+const P=O.peak_simulation;$('#pknote').textContent=`The load model was run on ${P.runs} weather cases: 13 past weather years, each shifted by up to 7 days either way. The one-in-ten peak is ${Math.round(100*(P.p90_over_p50-1))}% above the one-in-two peak.`;
+(()=>{const ys=Object.entries(P.by_weather_year),W=1000,H=300,L=58,X=i=>L+30+i*(W-L-70)/(ys.length-1),lo=80,hi=104,Y=v=>14+(hi-v)*(H-54)/(hi-lo),s=S('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Simulated yearly peak by weather year'}),q=v=>100*v/O.area_peak_kw;
+for(let v=80;v<=100;v+=5)s.append(S('line',{x1:L,x2:W,y1:Y(v),y2:Y(v),stroke:'var(--line)'}),S('text',{x:L-8,y:Y(v)+4,'text-anchor':'end'},v+'%'));
+for(const[k,t]of[['p50','One in two'],['p90','One in ten']]){s.append(S('line',{x1:L,x2:W,y1:Y(q(P[k])),y2:Y(q(P[k])),stroke:'var(--limit)','stroke-width':2,'stroke-dasharray':k==='p50'?'6 5':'none'}),S('text',{x:X(1),'text-anchor':'middle',y:Y(q(P[k]))-6,style:'fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4'},`${t}: ${q(P[k]).toFixed(0)}%`))}
+ys.forEach(([y,v],i)=>{s.append(S('circle',{cx:X(i),cy:Y(q(v)),r:7,fill:'var(--bar)',stroke:'var(--card)','stroke-width':2}),S('text',{x:X(i),y:H-8,'text-anchor':'middle','font-size':12},y))});$('#peak').append(s)})();
+$('#pkcheck').textContent=`Each dot is the middle result for one weather year, as a percent of the test-year peak. On the four years with real load, the model misses the yearly peak by ${Object.keys(P.actual_peaks).map(y=>Math.abs(100*(P.model_peaks[y]/P.actual_peaks[y]-1)).toFixed(1)+'%').join(', ')}.`;
+[[F.scores.model.mape_pct.toFixed(1)+'%',`average day-ahead error, against ${F.scores['same hour yesterday'].mape_pct.toFixed(1)}% for repeating yesterday`],[p(M.any_hour),'lowest load as a share of peak; step 1 assumed 35%'],[f(B.pv_kw_never_reverse)+' kW','of solar fits on the 123-bus feeder with no reverse flow all year'],[R.hours_pct_as_set+'%','of hours the step 3 restoration plan works as set today']].forEach(([b,t])=>{const c=el('div',{class:'card'});c.append(el('b',{},b),el('span',{},t));$('#tiles').append(c)});
+O.assumptions.forEach(a=>$('#ass').append(el('li',{},a)));
+</script>
+</body>
+</html>

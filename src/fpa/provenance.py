@@ -10,7 +10,7 @@ STEPS = {
         (P, "Voltage band 0.94 to 1.06 pu, 4% voltage step, 2% unbalance", "Hydro One DER Technical Interconnection Requirements, March 2026"),
         (P, "Line and cable ratings", "Conductor tables in the IEEE documents"),
         (C, "Every voltage, loading, loss and DER limit", "OpenDSS, by fpa loadflow, fpa fixes and fpa hosting"),
-        (O, "Minimum load is 35% of peak", "No metered data comes with these feeders"),
+        (O, "Minimum load is 35% of peak", "No metered data comes with these feeders. Step 4 checks this against real Ontario load and finds 22%"),
         (O, "Which fixes to compare, and their sizes", "Typical options, tested by solving the feeder again"),
     ],
     "protection": [
@@ -38,6 +38,19 @@ STEPS = {
         (O, "Which device trips first", "The step 2 relay and reclosers, a design example"),
         (O, "300 A for a tie to another feeder", "IEEE publishes nothing behind these ties. They are off in the main results"),
         (O, "Load levels of 50% to 100% of peak", "Chosen to show where restoration stops working"),
+    ],
+    "forecast": [
+        NETWORK,
+        (P, "Hourly load, October 2022 to September 2026", "IESO, Hourly Electricity Consumption by Forward Sortation Area, area L4T. Downloaded by the code, not stored here"),
+        (P, "Air temperature and solar irradiance", "NASA POWER, MERRA-2 and CERES SYN1deg, from the AWS open data copy"),
+        (P, "Temperature check", "NOAA hourly observations at Toronto Pearson, 2014 to August 2025: average hourly difference 1.95 C, correlation 0.985"),
+        (P, "Shifting weather years by up to 7 days", "IESO, Demand Forecast Methodology, 2025 Annual Planning Outlook, s. 3.5.1.1"),
+        (C, "Load and solar forecasts, and their errors", "Gradient boosting model, tested on 12 months it never saw, by fpa forecast"),
+        (C, "PV output", "pvlib, from irradiance and temperature"),
+        (C, "Loading, reverse flow and losses in every hour", "OpenDSS, 8,760 solutions for each amount of PV"),
+        (O, "This postal area stands for the feeder", "Next to the airport weather station, with a steady number of customers. Its highest hour is set equal to the IEEE peak load"),
+        (O, "PV tilt, direction, DC/AC ratio and losses", "Typical values in config/criteria.yaml"),
+        (O, "PV amounts from 0 to 4 MW", "Chosen to show where reverse flow starts and grows"),
     ],
 }
 
