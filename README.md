@@ -45,7 +45,25 @@ fpa event --network ieee123
 fpa report --study events       # writes reports/events.md and docs/events.html
 ```
 
-Each command prints JSON. The files in `skills/` tell an agent when to run each study, what to report, and when to stop. Claude Code finds them through `.claude/skills`.
+### Ask in plain words
+
+```bash
+pip install -e ".[agent]"
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+fpa ask "Section S2 of the 123-bus feeder fails at 70% load. Who gets power back?"
+```
+
+Claude (`claude-opus-5-6`) reads the skill files, picks the studies and explains the results. [`agent.py`](src/fpa/agent.py) then checks the answer:
+
+1. It looks for every number in the answer in the study results, the question and the skill files. Rounding and a change of unit, such as kW to MW, are allowed.
+2. A number it cannot find goes back to the model once.
+3. If it is still there, the answer is printed with a warning and exit code 3.
+
+`--trace run.json` saves every study call with its result. The check proves that a number exists in a result. It does not prove that the sentence around it is right, and it does not see numbers written as words. The tests replace the model with a scripted one and run the real studies, so they cost nothing. The agent has not been tested with the live model in this repository. Opus 5.6 needs 30-day data retention on the API account.
+
+### Skills
+
+Each `fpa` study command prints JSON. The files in `skills/` tell an agent when to run each study, what to report, and when to stop. Claude Code finds them through `.claude/skills`.
 
 ## What the first study shows
 

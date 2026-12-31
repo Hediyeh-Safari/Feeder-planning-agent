@@ -81,10 +81,18 @@ def main(argv: list[str] | None = None) -> int:
         return out
 
     study("event", "rebuild an outage from its records (the sample records are synthetic)", event, folder=dict(default=str(ROOT / "data/events"), help="folder with one subfolder of records per network"))
+    q = sub.add_parser("ask", help="ask in plain words; Claude picks the studies (needs the agent extra and an API sign-in)")
+    q.add_argument("question")
+    q.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
+    q.add_argument("--trace", help="write every study call and its result to this JSON file")
+    q.set_defaults(fn=None)
     r = sub.add_parser("report", help="run a study end to end and write its report and page")
     r.add_argument("--study", default="planning", choices=["planning", "protection", "switching", "forecast", "cia", "events"])
     r.set_defaults(fn=None)
     a = p.parse_args(argv)
+    if a.cmd == "ask":
+        from .agent import main as ask_main  # needs the optional agent package
+        return ask_main(a.question, a.effort, a.trace)
     if a.cmd == "report":
         if a.study == "events":
             from .event_report import event_report
